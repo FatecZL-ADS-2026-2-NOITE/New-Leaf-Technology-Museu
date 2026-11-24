@@ -1,0 +1,760 @@
+// Pego a página atual (definida no <body data-pagina="...">) e os elementos que uso nos filtros.
+const pagina = document.body.dataset.pagina;
+const tela = document.getElementById('tela');
+const filtroInput = document.getElementById('filtroInput');
+const filtroArea = document.getElementById('filtroArea');
+const filtroStatus = document.getElementById('filtroStatus');
+const limparFiltros = document.getElementById('limparFiltros');
+const contador = document.getElementById('contador');
+
+// Os dados do idioma escolhido são carregados de dados-pt.js ou dados-en.js e guardados aqui.
+let idioma = 'pt';
+let museu, artistas, exposicoes, feiras, obras, atividades, textos, tipos;
+
+
+// ---------- Idioma ----------
+
+// Lê o idioma salvo no navegador (se não tiver nenhum, começa em português).
+function obterIdiomaSalvo() {
+    try {
+        const salvo = localStorage.getItem('idioma-mam');
+        return salvo === 'en' ? 'en' : 'pt';
+    } catch (erro) {
+        return 'pt';
+    }
+}
+
+// Carrega o arquivo de dados do idioma escolhido e só então monta a página.
+function carregarIdioma() {
+    idioma = obterIdiomaSalvo();
+
+    const arquivo = document.createElement('script');
+    arquivo.src = 'dados-' + idioma + '.js';
+    arquivo.onload = () => iniciarSite(dadosSite);
+    arquivo.onerror = () => {
+        tela.innerHTML = '<p class="mensagem-vazia">Não foi possível carregar os dados / Could not load the data (dados-' + idioma + '.js).</p>';
+    };
+
+    document.head.appendChild(arquivo);
+}
+
+// Ao clicar em PT ou EN, guardo a escolha e recarrego a página (ela continua na mesma exposição, feira ou artista).
+document.addEventListener('click', evento => {
+    const botao = evento.target.closest('.botao-idioma');
+
+    if (!botao || botao.dataset.idioma === idioma) {
+        return;
+    }
+
+    try {
+        localStorage.setItem('idioma-mam', botao.dataset.idioma);
+    } catch (erro) {
+        // Se o navegador não deixar salvar, a página volta para o português.
+    }
+
+    window.location.reload();
+});
+
+// Busca um texto fixo do idioma atual. Troca {n}, {nome}, {total} pelos valores informados.
+function t(chave, valores = {}) {
+    let texto = textos[chave] ?? chave;
+
+    Object.keys(valores).forEach(nome => {
+        texto = texto.replaceAll('{' + nome + '}', valores[nome]);
+    });
+
+    return texto;
+}
+
+
+// Evita que textos dos dados sejam interpretados como código HTML.
+function escaparHTML(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, caractere => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[caractere]);
+}
+
+// Texto fixo já protegido, pronto para colocar no HTML.
+function te(chave, valores) {
+    return escaparHTML(t(chave, valores));
+}
+
+
+// O valor pode estar como booleano ou como texto nos dados.
+function obterBooleano(valor) {
+    return valor === true || valor === 'true';
+}
+
+
+// Não deixo endereços com esquemas perigosos serem usados nas imagens.
+function obterImagemSegura(valor) {
+    const url = String(valor ?? '').trim();
+
+    if (
+        url.startsWith('javascript:') ||
+        url.startsWith('data:') ||
+        url.startsWith('vbscript:')
+    ) {
+        return '';
+    }
+
+    return url;
+}
+
+
+// As áreas podem estar em uma lista ou separadas por vírgulas.
+function obterAreas(item) {
+    const areas = Array.isArray(item.area)
+        ? item.area
+        : String(item.area || '').split(',');
+
+    return areas
+        .map(area => String(area).trim())
+        .filter(Boolean);
+}
+
+
+// Busca artistas pelo id.
+function obterNomeArtista(id) {
+    const artista = artistas.find(a => a.id === id);
+    return artista ? artista.nome : '';
+}
+
+function obterNomesArtistas(ids) {
+    return ids.map(obterNomeArtista).filter(Boolean).join(', ');
+}
+
+// Lista de artistas com link para a página de cada um.
+function montarLinksArtistas(ids) {
+    return ids
+        .map(id => artistas.find(a => a.id === id))
+        .filter(Boolean)
+        .map(a => `<a class="texto-link" href="artista.html?id=${escaparHTML(a.id)}">${escaparHTML(a.nome)}</a>`)
+        .join(', ');
+}
+
+
+// Se existir foto, mostro a foto. Se não existir, mostro um bloco colorido (o matiz muda a cor de cada slide).
+function montarImagem(src, cor, alt, matiz = 0) {
+    const imagem = obterImagemSegura(src);
+
+    if (imagem) {
+        return `<img src="${escaparHTML(imagem)}" class="imagem-cartao" alt="${escaparHTML(alt)}" loading="lazy">`;
+    }
+
+    return `<div class="bloco-cor" style="--cor:${escaparHTML(cor)}; filter:hue-rotate(${Number(matiz) || 0}deg)" role="img" aria-label="${escaparHTML(alt)}"></div>`;
+}
+
+
+// Troca os textos fixos que já estão escritos no HTML (títulos e filtros das páginas de lista).
+function aplicarTextosFixos() {
+    document.documentElement.lang = idioma === 'en' ? 'en' : 'pt-BR';
+
+    document.querySelectorAll('[data-texto]').forEach(elemento => {
+        elemento.textContent = t(elemento.dataset.texto);
+    });
+
+    document.querySelectorAll('[data-placeholder]').forEach(elemento => {
+        elemento.placeholder = t(elemento.dataset.placeholder);
+    });
+
+    document.querySelectorAll('[data-aria]').forEach(elemento => {
+        elemento.setAttribute('aria-label', t(elemento.dataset.aria));
+    });
+
+    // As páginas de detalhe usam o nome do item como título; as outras usam o texto fixo.
+    if (textos['titulo_' + pagina]) {
+        document.title = t('titulo_' + pagina) + ' – MAM';
+    }
+}
+
+
+// Monta o cabeçalho (menu do Bootstrap), o rodapé e a janela das obras, que se repetem em todas as páginas.
+function montarCabecalhoRodape() {
+    const links = [
+        ['exposicoes.html', 'menu_exposicoes', ['exposicoes', 'exposicao']],
+        ['feiras.html', 'menu_feiras', ['feiras', 'feira']],
+        ['artistas.html', 'menu_artistas', ['artistas', 'artista']],
+        ['obras.html', 'menu_obras', ['obras']],
+        ['educativo.html', 'menu_educativo', ['educativo']],
+        ['sobre.html', 'menu_sobre', ['sobre']]
+    ];
+
+    document.getElementById('cabecalho').innerHTML = `
+        <a class="pular-conteudo" href="#tela">${te('pular')}</a>
+        <header class="cabecalho">
+            <nav class="navbar navbar-expand-lg container py-3" aria-label="${te('aria_principal')}">
+                <a class="logo navbar-brand" href="index.html" aria-label="${te('aria_home')}">m<b>a</b>m</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal" aria-expanded="false" aria-label="${te('abrir_menu')}">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse justify-content-end" id="menuPrincipal">
+                    <ul class="navbar-nav align-items-lg-center gap-lg-2">
+                        ${links.map(l => `
+                            <li class="nav-item"><a class="nav-link ${l[2].includes(pagina) ? 'ativo' : ''}" href="${l[0]}">${te(l[1])}</a></li>
+                        `).join('')}
+                        <li class="nav-item ms-lg-2 seletor-idioma" role="group" aria-label="${te('aria_idioma')}">
+                            <button type="button" class="botao-idioma ${idioma === 'pt' ? 'ativo' : ''}" data-idioma="pt" lang="pt" aria-pressed="${idioma === 'pt'}">PT</button>
+                            <span aria-hidden="true">|</span>
+                            <button type="button" class="botao-idioma ${idioma === 'en' ? 'ativo' : ''}" data-idioma="en" lang="en" aria-pressed="${idioma === 'en'}">EN</button>
+                        </li>
+                        <li class="nav-item ms-lg-3"><a class="botao-escuro" href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('ingressos')}</a></li>
+                    </ul>
+                </div>
+            </nav>
+        </header>
+    `;
+
+    document.getElementById('rodape').innerHTML = `
+        <footer class="rodape">
+            <div class="container row g-4 mx-auto">
+                <div class="col-md-4"><span class="logo">m<b>a</b>m</span><p class="mt-3">${escaparHTML(museu.nome)}</p></div>
+                <div class="col-md-5"><p>${escaparHTML(museu.endereco)}</p><p>${escaparHTML(museu.horario)}</p></div>
+                <div class="col-md-3">
+                    <a href="${escaparHTML(museu.instagram)}" target="_blank" rel="noopener">${te('instagram')}</a><br>
+                    <a href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('site_oficial')}</a>
+                </div>
+            </div>
+        </footer>
+
+        <div class="modal fade" id="modalObra" tabindex="-1" aria-labelledby="tituloModal" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content rounded-0">
+                    <div class="modal-body p-4">
+                        <button type="button" class="btn-close float-end" data-bs-dismiss="modal" aria-label="${te('fechar_detalhes')}"></button>
+                        <div id="conteudoModal"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+
+// Cartões que se repetem em várias páginas.
+function montarCartaoEvento(tipo, e) {
+    const ativa = obterBooleano(e.status);
+
+    return `
+        <article class="cartao">
+            <a href="${tipos[tipo].detalhe}?id=${escaparHTML(e.id)}">
+                <hr class="linha">
+                ${montarImagem(e.imagens[0], e.cor, e.alt || e.nome)}
+                <span class="selo-status ${ativa ? 'status-ativo' : 'status-inativo'}">${te(ativa ? 'status_em_cartaz' : 'status_encerrada')}</span>
+                <h3>${escaparHTML(e.nome)}</h3>
+                <p class="texto-pequeno">${escaparHTML(obterNomesArtistas(e.artistas))}<br>${escaparHTML(e.periodo)}</p>
+            </a>
+        </article>
+    `;
+}
+
+const montarCartaoExposicao = e => montarCartaoEvento('exposicao', e);
+const montarCartaoFeira = e => montarCartaoEvento('feira', e);
+
+function montarCartaoArtista(a) {
+    const obra = obras.find(o => o.artista === a.id);
+
+    return `
+        <article class="cartao">
+            <a href="artista.html?id=${escaparHTML(a.id)}">
+                <hr class="linha">
+                ${montarImagem(obra ? obra.imagem : '', a.cor, t('obra_de', { nome: a.nome }))}
+                <h3>${escaparHTML(a.nome)}</h3>
+                <p class="texto-pequeno">${escaparHTML(a.area)}</p>
+            </a>
+        </article>
+    `;
+}
+
+function montarCartaoObra(o) {
+    return `
+        <article class="cartao">
+            <button type="button" class="abrir-obra" data-obra="${escaparHTML(o.id)}">
+                <hr class="linha">
+                ${montarImagem(o.imagem, o.cor, o.alt || o.nome)}
+                <h3>${escaparHTML(o.nome)}</h3>
+                <p class="texto-pequeno">${escaparHTML(obterNomeArtista(o.artista))}, ${escaparHTML(o.ano)}</p>
+            </button>
+        </article>
+    `;
+}
+
+function montarCartaoAtividade(a) {
+    return `
+        <article class="cartao">
+            <hr class="linha">
+            <p class="texto-pequeno mb-1">${escaparHTML(a.tipo)} | ${escaparHTML(a.publico)}</p>
+            <h3>${escaparHTML(a.nome)}</h3>
+            <p>${escaparHTML(a.descricao)}</p>
+            <p class="texto-pequeno">${escaparHTML(a.data)}</p>
+        </article>
+    `;
+}
+
+// Coloca cada cartão em uma coluna da grade do Bootstrap.
+function montarGrade(lista, montarCartao) {
+    return `<div class="row g-4">${lista.map(item => `<div class="col-12 col-sm-6 col-lg-4">${montarCartao(item)}</div>`).join('')}</div>`;
+}
+
+function montarTopoSecao(titulo, link, textoLink) {
+    return `
+        <hr class="linha">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+            <h2 class="titulo-secao">${titulo}</h2>
+            ${link ? `<a href="${link}">${textoLink}</a>` : ''}
+        </div>
+    `;
+}
+
+
+// Abre a janela (modal do Bootstrap) com as informações completas da obra.
+function abrirModal(obra) {
+    const exposicao = exposicoes.find(e => e.id === obra.exposicao);
+
+    document.getElementById('conteudoModal').innerHTML = `
+        ${montarImagem(obra.imagem, obra.cor, obra.alt || obra.nome)}
+        <h2 id="tituloModal" class="h4 mt-3">${escaparHTML(obra.nome)}</h2>
+        <p class="mb-1">${escaparHTML(obterNomeArtista(obra.artista))}, ${escaparHTML(obra.ano)}</p>
+        <p class="texto-pequeno">${escaparHTML(obra.tecnica)} | ${escaparHTML(obra.dimensoes)}</p>
+        <p>${escaparHTML(obra.descricao)}</p>
+        ${exposicao ? `<a class="botao-contorno" href="exposicao.html?id=${escaparHTML(exposicao.id)}">${te('ver_exposicao')}</a>` : ''}
+    `;
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalObra')).show();
+}
+
+// Um único evento na página inteira descobre qual obra foi clicada.
+document.addEventListener('click', evento => {
+    const botao = evento.target.closest('.abrir-obra');
+
+    if (!botao) {
+        return;
+    }
+
+    const obra = obras.find(o => o.id === botao.dataset.obra);
+
+    if (obra) {
+        abrirModal(obra);
+    }
+});
+
+
+// Cria a lista de áreas (sem repetir) a partir dos itens da página.
+function carregarAreas(lista) {
+    const areas = new Set();
+
+    lista.forEach(item => {
+        obterAreas(item).forEach(area => areas.add(area));
+    });
+
+    const areasOrdenadas = [...areas].sort((a, b) => a.localeCompare(b, idioma));
+
+    filtroArea.innerHTML = areasOrdenadas
+        .map((area, indice) => `
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input filtro-area-checkbox" value="${escaparHTML(area)}" id="area-${indice}">
+                <label class="form-check-label" for="area-${indice}">${escaparHTML(area)}</label>
+            </div>
+        `)
+        .join('');
+}
+
+
+// Junta as condições dos filtros. Serve para exposições, feiras e obras.
+function filtrarLista(lista) {
+    const termoBusca = filtroInput.value.trim().toLocaleLowerCase(idioma);
+
+    const areasSelecionadas = Array.from(
+        filtroArea.querySelectorAll('.filtro-area-checkbox:checked')
+    ).map(opcao => opcao.value);
+
+    // Só exposições e feiras têm o filtro de status.
+    const statusSelecionado = filtroStatus ? filtroStatus.value : '';
+
+    return lista.filter(item => {
+        const nomesArtistas = item.artistas ? obterNomesArtistas(item.artistas) : obterNomeArtista(item.artista);
+        const textoBusca = (item.nome + ' ' + nomesArtistas).toLocaleLowerCase(idioma);
+
+        const correspondeNome = textoBusca.includes(termoBusca);
+
+        const correspondeArea =
+            areasSelecionadas.length === 0 ||
+            obterAreas(item).some(area => areasSelecionadas.includes(area));
+
+        const correspondeStatus =
+            statusSelecionado === '' ||
+            obterBooleano(item.status) === (statusSelecionado === 'true');
+
+        return correspondeNome && correspondeArea && correspondeStatus;
+    });
+}
+
+
+// Liga os filtros de uma página de lista.
+function iniciarLista(lista, montarCartao, chaveContador) {
+    function aplicarFiltros() {
+        const filtrados = filtrarLista(lista);
+
+        contador.textContent = t(chaveContador, { n: filtrados.length, total: lista.length });
+
+        tela.innerHTML = filtrados.length === 0
+            ? `<p class="mensagem-vazia">${te('vazio')}</p>`
+            : filtrados.map(item => `<div class="col-12 col-sm-6 col-lg-4">${montarCartao(item)}</div>`).join('');
+    }
+
+    carregarAreas(lista);
+
+    filtroInput.addEventListener('input', aplicarFiltros);
+    filtroArea.addEventListener('change', aplicarFiltros);
+
+    if (filtroStatus) {
+        filtroStatus.addEventListener('change', aplicarFiltros);
+    }
+
+    limparFiltros.addEventListener('click', () => {
+        filtroInput.value = '';
+        filtroArea.querySelectorAll('.filtro-area-checkbox').forEach(o => { o.checked = false; });
+
+        if (filtroStatus) {
+            filtroStatus.value = '';
+        }
+
+        aplicarFiltros();
+    });
+
+    aplicarFiltros();
+}
+
+
+// ---------- Página de detalhe (exposição, feira e artista) ----------
+
+// Monta as imagens do carrossel. Para o artista, usa as imagens das obras dele.
+function obterSlides(tipo, item) {
+    let slides;
+
+    if (tipo === 'artista') {
+        slides = obras
+            .filter(o => o.artista === item.id)
+            .map(o => ({ src: o.imagem, cor: o.cor, alt: o.alt || o.nome, legenda: o.nome + ', ' + o.ano }));
+    } else {
+        slides = (item.imagens || [])
+            .map(src => ({ src, cor: item.cor, alt: item.alt || item.nome, legenda: item.creditos || '' }));
+    }
+
+    // Se ainda não existem imagens, mostro blocos coloridos para o carrossel já funcionar.
+    if (slides.length === 0) {
+        slides = [0, 1, 2, 3].map(() => ({ src: '', cor: item.cor || '#999999', alt: item.alt || item.nome, legenda: '' }));
+    }
+
+    return slides.map((s, i) => ({ ...s, matiz: s.src ? 0 : i * 28 }));
+}
+
+
+// Texto pequeno que aparece ao lado do título (período e local).
+function obterMeta(tipo, item) {
+    if (tipo === 'artista') {
+        return item.area;
+    }
+
+    return [item.local, item.periodo].filter(Boolean).join(' | ');
+}
+
+
+// Lado direito: texto "sobre" (exposição e feira) ou abas (artista).
+function montarCabecalhoDireito(tipo) {
+    if (tipo !== 'artista') {
+        return `<span class="rotulo-sobre">${te('rotulo_sobre')}</span>`;
+    }
+
+    const abas = [['bio', 'aba_bio'], ['expo', 'aba_expo'], ['feira', 'aba_feira'], ['cv', 'aba_cv']];
+
+    return `
+        <ul class="nav abas-texto" role="tablist">
+            ${abas.map((a, i) => `
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link ${i === 0 ? 'active' : ''}" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#aba-${a[0]}" aria-selected="${i === 0}">${te(a[1])}</button>
+                </li>
+            `).join('')}
+        </ul>
+    `;
+}
+
+function montarListaLinks(lista, tipo) {
+    if (lista.length === 0) {
+        return `<p class="texto-pequeno">${te('nada_cadastrado')}</p>`;
+    }
+
+    return `<ul class="lista-simples">${lista.map(i => `
+        <li><a class="texto-link" href="${tipos[tipo].detalhe}?id=${escaparHTML(i.id)}">${escaparHTML(i.nome)}</a>
+        <span class="texto-pequeno"> ${escaparHTML(i.periodo)}</span></li>`).join('')}</ul>`;
+}
+
+function montarCorpoDireito(tipo, item) {
+    if (tipo === 'artista') {
+        return `
+            <div class="painel-texto tab-content" tabindex="0">
+                <div class="tab-pane fade show active" id="aba-bio" role="tabpanel"><p>${escaparHTML(item.bio)}</p></div>
+                <div class="tab-pane fade" id="aba-expo" role="tabpanel">${montarListaLinks(exposicoes.filter(e => e.artistas.includes(item.id)), 'exposicao')}</div>
+                <div class="tab-pane fade" id="aba-feira" role="tabpanel">${montarListaLinks(feiras.filter(f => f.artistas.includes(item.id)), 'feira')}</div>
+                <div class="tab-pane fade" id="aba-cv" role="tabpanel"><ul class="lista-simples">${(item.cv || []).map(l => `<li>${escaparHTML(l)}</li>`).join('')}</ul></div>
+            </div>
+            <a class="link-saiba" href="obras.html">${te('ver_todas_obras')}</a>
+        `;
+    }
+
+    return `
+        <div class="painel-texto" tabindex="0" aria-label="${te('aria_texto', { nome: item.nome })}">
+            <p>${te('artistas_dois_pontos')} ${montarLinksArtistas(item.artistas)}.</p>
+            ${item.texto.map(p => `<p>${escaparHTML(p)}</p>`).join('')}
+            ${item.visita ? `
+                <div class="caixa-info">
+                    <strong>${te('visitacao')}</strong><br>
+                    ${escaparHTML(item.visita)}<br>${escaparHTML(museu.horario)}<br>
+                    <a class="texto-link" href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('ingressos_oficial')}</a>
+                </div>` : ''}
+        </div>
+        <a class="link-saiba" href="artistas.html">${te('saiba_artistas')}</a>
+    `;
+}
+
+
+// Uma única página para cada tipo: o conteúdo troca conforme o id, sem recarregar.
+function mostrarDetalhe(tipo, id, guardarHistorico) {
+    const config = tipos[tipo];
+    const item = config.lista.find(x => x.id === id) || config.lista[0];
+
+    if (guardarHistorico) {
+        history.pushState({ id: item.id }, '', '?id=' + item.id);
+    }
+
+    document.title = item.nome + ' – MAM';
+
+    const slides = obterSlides(tipo, item);
+    const outros = config.lista.filter(x => x.id !== item.id);
+    const obrasDaExposicao = tipo === 'exposicao' ? obras.filter(o => o.exposicao === item.id) : [];
+
+    const montarCartaoOutro = tipo === 'artista'
+        ? montarCartaoArtista
+        : (tipo === 'feira' ? montarCartaoFeira : montarCartaoExposicao);
+
+    tela.innerHTML = `
+        <section class="container secao">
+            <div class="row g-4 g-lg-5">
+
+                <div class="col-lg-7">
+                    <div class="cabecalho-detalhe">
+                        <h1 class="titulo-detalhe">${escaparHTML(item.nome)}</h1>
+                        <span class="texto-pequeno">${escaparHTML(obterMeta(tipo, item))}</span>
+                    </div>
+
+                    <div id="carrosselDetalhe" class="carousel carousel-dark slide area-carrossel" data-bs-interval="false" aria-label="${te('aria_imagens', { nome: item.nome })}">
+                        <div class="carousel-inner">
+                            ${slides.map((s, i) => `
+                                <div class="carousel-item ${i === 0 ? 'active' : ''}">
+                                    ${montarImagem(s.src, s.cor, s.alt, s.matiz)}
+                                    ${s.legenda ? `<p class="legenda-slide texto-pequeno">${escaparHTML(s.legenda)}</p>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                        ${slides.length > 1 ? `
+                            <button class="carousel-control-prev" type="button" data-bs-target="#carrosselDetalhe" data-bs-slide="prev">
+                                <span class="seta seta-esquerda" aria-hidden="true"></span><span class="visually-hidden">${te('imagem_anterior')}</span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#carrosselDetalhe" data-bs-slide="next">
+                                <span class="seta seta-direita" aria-hidden="true"></span><span class="visually-hidden">${te('proxima_imagem')}</span>
+                            </button>` : ''}
+                    </div>
+
+                    ${slides.length > 1 ? `
+                        <div class="miniaturas">
+                            ${slides.map((s, i) => `
+                                <button type="button" class="${i === 0 ? 'ativa' : ''}" data-bs-target="#carrosselDetalhe" data-bs-slide-to="${i}" aria-label="${te('ver_imagem', { n: i + 1 })}">
+                                    ${montarImagem(s.src, s.cor, '', s.matiz)}
+                                </button>
+                            `).join('')}
+                        </div>` : ''}
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="cabecalho-detalhe">${montarCabecalhoDireito(tipo)}</div>
+                    ${montarCorpoDireito(tipo, item)}
+                </div>
+
+            </div>
+        </section>
+
+        ${obrasDaExposicao.length > 0 ? `
+            <section class="container secao">
+                ${montarTopoSecao(te('obras_destaque'))}
+                ${montarGrade(obrasDaExposicao, montarCartaoObra)}
+            </section>` : ''}
+
+        <section class="container secao">
+            ${montarTopoSecao(te(tipo === 'artista' ? 'outros_artistas' : (tipo === 'feira' ? 'outras_feiras' : 'outras_exposicoes')))}
+            ${montarGrade(outros, montarCartaoOutro).replaceAll('<a href=', '<a data-troca="1" href=')}
+        </section>
+    `;
+
+    // Marca a miniatura da imagem que está aparecendo no carrossel.
+    const carrossel = tela.querySelector('#carrosselDetalhe');
+
+    if (carrossel) {
+        carrossel.addEventListener('slid.bs.carousel', evento => {
+            tela.querySelectorAll('.miniaturas button').forEach((b, i) => {
+                b.classList.toggle('ativa', i === evento.to);
+            });
+        });
+    }
+
+    // Ao clicar em outro item da mesma lista, troco o conteúdo sem recarregar a página.
+    tela.querySelectorAll('[data-troca]').forEach(link => {
+        link.addEventListener('click', evento => {
+            evento.preventDefault();
+            const novoId = new URL(link.href).searchParams.get('id');
+            mostrarDetalhe(tipo, novoId, true);
+            window.scrollTo(0, 0);
+        });
+    });
+}
+
+function iniciarDetalhe(tipo) {
+    const pegarId = () => new URLSearchParams(window.location.search).get('id');
+
+    mostrarDetalhe(tipo, pegarId(), false);
+    window.addEventListener('popstate', () => mostrarDetalhe(tipo, pegarId(), false));
+}
+
+
+// ---------- Outras páginas ----------
+
+function iniciarInicio() {
+    const emCartaz = exposicoes.filter(e => obterBooleano(e.status));
+    const destaque = emCartaz[0] || exposicoes[0];
+
+    tela.innerHTML = `
+        <section class="destaque">
+            ${montarImagem(destaque.imagens[0], destaque.cor, destaque.alt || destaque.nome)}
+            <div class="container legenda-destaque">
+                <p class="texto-pequeno">${escaparHTML(destaque.periodo)}</p>
+                <h1>${escaparHTML(destaque.nome)}</h1>
+                <p>${escaparHTML(destaque.descricao)}</p>
+                <a class="botao-escuro" href="exposicao.html?id=${escaparHTML(destaque.id)}">${te('ver_exposicao')}</a>
+            </div>
+        </section>
+
+        <section class="container secao">
+            ${montarTopoSecao(te('secao_em_cartaz'), 'exposicoes.html', te('todas_exposicoes'))}
+            ${montarGrade(emCartaz, montarCartaoExposicao)}
+        </section>
+
+        <section class="container secao">
+            ${montarTopoSecao(te('secao_feiras'), 'feiras.html', te('todas_feiras'))}
+            ${montarGrade(feiras.filter(f => obterBooleano(f.status)), montarCartaoFeira)}
+        </section>
+
+        <section class="container secao">
+            ${montarTopoSecao(te('secao_obras'), 'obras.html', te('ver_galeria'))}
+            ${montarGrade(obras.slice(0, 3), montarCartaoObra)}
+        </section>
+
+        <section class="container secao">
+            ${montarTopoSecao(te('secao_educativo'), 'educativo.html', te('ver_programacao'))}
+            ${montarGrade(atividades, montarCartaoAtividade)}
+        </section>
+
+        <section class="container secao">
+            ${montarTopoSecao(te('secao_sobre'), 'sobre.html', te('saiba_mais'))}
+            <p class="texto-grande">${escaparHTML(museu.sobre[0])}</p>
+        </section>
+    `;
+}
+
+
+function iniciarArtistas() {
+    function aplicarFiltros() {
+        const termo = filtroInput.value.trim().toLocaleLowerCase(idioma);
+        const filtrados = artistas.filter(a => a.nome.toLocaleLowerCase(idioma).includes(termo));
+
+        contador.textContent = t('contador_artistas', { n: filtrados.length, total: artistas.length });
+
+        tela.innerHTML = filtrados.length === 0
+            ? `<p class="mensagem-vazia">${te('nenhum_artista')}</p>`
+            : filtrados.map(a => `<div class="col-12 col-sm-6 col-lg-4">${montarCartaoArtista(a)}</div>`).join('');
+    }
+
+    filtroInput.addEventListener('input', aplicarFiltros);
+    aplicarFiltros();
+}
+
+
+function iniciarEducativo() {
+    tela.innerHTML = `
+        <section class="container secao">
+            ${montarTopoSecao(te('secao_educativo'))}
+            <p class="texto-grande">${te('educativo_intro')}</p>
+            ${montarGrade(atividades, montarCartaoAtividade)}
+            <p class="mt-4">${te('educativo_inscricao')} <a class="texto-link" href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('educativo_canais')}</a>.</p>
+        </section>
+    `;
+}
+
+
+function iniciarSobre() {
+    tela.innerHTML = `
+        <section class="container secao">
+            <div class="row g-5">
+                <div class="col-lg-7">
+                    ${montarTopoSecao(te('secao_sobre'))}
+                    ${museu.sobre.map(p => `<p class="texto-grande">${escaparHTML(p)}</p>`).join('')}
+                </div>
+                <div class="col-lg-5">
+                    ${montarTopoSecao(te('visite'))}
+                    <p>${escaparHTML(museu.endereco)}</p>
+                    <p>${escaparHTML(museu.horario)}</p>
+                    <a class="botao-escuro" href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('ingressos_informacoes')}</a>
+                </div>
+            </div>
+        </section>
+    `;
+}
+
+
+// Depois que o arquivo do idioma carrega, guardo os dados e monto a página.
+function iniciarSite(dados) {
+    museu = dados.museu;
+    artistas = dados.artistas;
+    exposicoes = dados.exposicoes;
+    feiras = dados.feiras;
+    obras = dados.obras;
+    atividades = dados.atividades;
+    textos = dados.textos;
+
+    // Cada tipo de página de detalhe (exposição, feira, artista) usa a mesma estrutura, só mudam estes dados.
+    tipos = {
+        exposicao: { lista: exposicoes, detalhe: 'exposicao.html' },
+        feira: { lista: feiras, detalhe: 'feira.html' },
+        artista: { lista: artistas, detalhe: 'artista.html' }
+    };
+
+    aplicarTextosFixos();
+    montarCabecalhoRodape();
+
+    if (pagina === 'index') iniciarInicio();
+    if (pagina === 'exposicoes') iniciarLista(exposicoes, montarCartaoExposicao, 'contador_exposicoes');
+    if (pagina === 'exposicao') iniciarDetalhe('exposicao');
+    if (pagina === 'feiras') iniciarLista(feiras, montarCartaoFeira, 'contador_feiras');
+    if (pagina === 'feira') iniciarDetalhe('feira');
+    if (pagina === 'obras') iniciarLista(obras, montarCartaoObra, 'contador_obras');
+    if (pagina === 'artistas') iniciarArtistas();
+    if (pagina === 'artista') iniciarDetalhe('artista');
+    if (pagina === 'educativo') iniciarEducativo();
+    if (pagina === 'sobre') iniciarSobre();
+}
+
+
+// Quando a página abre, carrego o idioma escolhido (ou português, se ainda não escolheu).
+carregarIdioma();

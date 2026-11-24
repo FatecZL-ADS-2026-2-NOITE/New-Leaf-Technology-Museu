@@ -1,0 +1,7 @@
+SITE MAM (Bootstrap + JS + dados em PT e EN)
+- Abra index.html (precisa de internet para carregar Bootstrap e a fonte).
+- Idiomas: dados-pt.js (português) e dados-en.js (inglês). O botão PT | EN no menu guarda a escolha e o site carrega o arquivo do idioma escolhido.
+- Nova exposição, feira, artista ou obra: copie um bloco e preencha NOS DOIS arquivos, com o MESMO "id". Os textos fixos (menu, botões, filtros) ficam em "textos".
+- Páginas de detalhe: exposicao.html?id=..., feira.html?id=..., artista.html?id=...
+- Fotos: pasta "imagem", com o caminho em "imagens" (exposições e feiras) ou "imagem" (obras).
+- Todos os textos são exemplos: troque pelos reais.
