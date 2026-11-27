@@ -567,3 +567,22 @@ button.botao-contorno {
 #modalAdicionar .lista-areas {
     max-height: 140px;
 }
+
+/* Banner em vídeo da página inicial (computador: largo; celular: em pé).
+   O fundo da seção continua branco; só o vídeo tem fundo escuro enquanto carrega. */
+.banner-video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1920 / 740;
+    max-height: 45vh;
+    object-fit: cover;
+    background-color: var(--cor-preto);
+}
+
+@media (max-width: 767px) {
+    .banner-video video {
+        aspect-ratio: 650 / 874;
+        max-height: 50vh;
+    }
+}

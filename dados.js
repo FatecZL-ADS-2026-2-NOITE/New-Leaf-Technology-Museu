@@ -20,30 +20,28 @@ const dadosSite = {
 
     // Textos fixos do site (menu, botões, filtros, títulos...)
     textos: {
-        menu_exposicoes: "exposições", menu_feiras: "feiras", menu_artistas: "artistas", menu_obras: "obras",
-        menu_educativo: "educativo", menu_sobre: "sobre e visita", login: "login",
+        menu_exposicoes: "exposições", menu_artistas: "artistas", menu_obras: "obras",
+        menu_sobre: "sobre e visita", login: "login",
         pular: "Pular para o conteúdo", abrir_menu: "Abrir menu", aria_principal: "Principal", aria_idioma: "Idioma",
         aria_home: "MAM – página inicial", fechar_detalhes: "Fechar detalhes",
-        titulo_index: "Museu de Arte Moderna de São Paulo", titulo_exposicoes: "Exposições", titulo_feiras: "Feiras",
-        titulo_obras: "Obras", titulo_artistas: "Artistas", titulo_educativo: "Educativo", titulo_sobre: "Sobre e visita",
+        titulo_index: "Museu de Arte Moderna de São Paulo", titulo_exposicoes: "Exposições",
+        titulo_obras: "Obras", titulo_artistas: "Artistas", titulo_sobre: "Sobre e visita",
         filtros_aria: "Filtros", buscar_nome_artista: "Buscar por nome ou artista", buscar_artista: "Buscar por artista",
         digite_buscar: "Digite para buscar", digite_nome: "Digite o nome", situacao: "Situação", todas: "Todas",
         em_cartaz_opcao: "Em cartaz", encerradas_opcao: "Encerradas (arquivo)", area: "Área", limpar: "Limpar filtros",
-        contador_exposicoes: "{n} de {total} exposições encontradas", contador_feiras: "{n} de {total} feiras encontradas",
+        contador_exposicoes: "{n} de {total} exposições encontradas",
         contador_obras: "{n} de {total} obras encontradas", contador_artistas: "{n} de {total} artistas encontrados",
         vazio: "Nada encontrado. Tente outro nome ou limpe os filtros.", nenhum_artista: "Nenhum artista encontrado.",
         status_em_cartaz: "Em cartaz", status_encerrada: "Encerrada",
-        secao_em_cartaz: "em cartaz", todas_exposicoes: "todas as exposições", secao_feiras: "feiras", todas_feiras: "todas as feiras",
-        secao_obras: "obras", ver_galeria: "ver galeria", secao_educativo: "educativo", ver_programacao: "ver programação",
+        secao_em_cartaz: "em cartaz", todas_exposicoes: "todas as exposições",
+        secao_obras: "obras", ver_galeria: "ver galeria",
         secao_sobre: "sobre o mam", saiba_mais: "saiba mais", ver_exposicao: "ver exposição",
         rotulo_sobre: "sobre", artistas_dois_pontos: "Artistas:", visitacao: "Visitação", ingressos_oficial: "ingressos no site oficial",
         saiba_artistas: "saiba mais sobre nossos artistas", ver_todas_obras: "ver todas as obras",
-        aba_bio: "biografia", aba_expo: "exposições", aba_feira: "feiras", aba_cv: "cv", nada_cadastrado: "Nada cadastrado ainda.",
-        outras_exposicoes: "outras exposições", outras_feiras: "outras feiras", outros_artistas: "outros artistas",
+        aba_bio: "biografia", aba_expo: "exposições", aba_cv: "cv", nada_cadastrado: "Nada cadastrado ainda.",
+        outras_exposicoes: "outras exposições", outros_artistas: "outros artistas",
         obras_destaque: "obras em destaque", aria_imagens: "Imagens de {nome}", aria_texto: "Texto sobre {nome}",
         imagem_anterior: "Imagem anterior", proxima_imagem: "Próxima imagem", ver_imagem: "Ver imagem {n}", obra_de: "Obra de {nome}",
-        educativo_intro: "Visitas mediadas, oficinas, atividades com escolas e iniciativas de inclusão cultural.",
-        educativo_inscricao: "Para se inscrever, use os", educativo_canais: "canais oficiais do museu",
         visite: "visite", ingressos_informacoes: "ingressos e informações", site_oficial: "site oficial", instagram: "instagram",
         traduzindo: "Traduzindo o conteúdo…",
         login_titulo: "Entrar", login_usuario: "Usuário", login_senha: "Senha", login_entrar: "Entrar",
@@ -130,37 +128,10 @@ const dadosSite = {
         }
     ],
 
-    feiras: [
-        {
-            id: "feira-exemplo-1", nome: "Feira Exemplo Um", area: "Pintura, Escultura",
-            artistas: ["artista-1", "artista-2"], local: "Estande A1, Local da feira, Cidade", periodo: "10 – 14.03.2027",
-            descricao: "Resumo curto da participação do museu na feira.",
-            texto: [
-                "Texto sobre a participação na feira, com a seleção de obras e artistas apresentados.",
-                "Segundo parágrafo, com o contexto da feira."
-            ],
-            creditos: "Créditos das imagens.",
-            status: true, cor: "#1f6f5c", imagens: [], alt: "Imagem do estande na Feira Exemplo Um"
-        },
-        {
-            id: "feira-exemplo-2", nome: "Feira Exemplo Dois", area: "Fotografia",
-            artistas: ["artista-3"], local: "Estande B4, Local da feira, Cidade", periodo: "10.2026",
-            descricao: "Participação encerrada, mantida no arquivo.",
-            texto: ["Texto sobre a participação na feira."], creditos: "Créditos das imagens.",
-            status: false, cor: "#8a4f7d", imagens: [], alt: "Imagem do estande na Feira Exemplo Dois"
-        }
-    ],
-
     obras: [
         { id: "obra-1", nome: "Título da obra 1", artista: "artista-1", exposicao: "exposicao-exemplo-1", area: "Pintura", ano: "2019", tecnica: "Óleo sobre tela", dimensoes: "120 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#c8553d", imagem: "", alt: "Obra Título da obra 1" },
         { id: "obra-2", nome: "Título da obra 2", artista: "artista-2", exposicao: "exposicao-exemplo-1", area: "Escultura", ano: "2021", tecnica: "Aço e tinta", dimensoes: "200 × 80 × 80 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#5b7c99", imagem: "", alt: "Obra Título da obra 2" },
         { id: "obra-3", nome: "Título da obra 3", artista: "artista-3", exposicao: "exposicao-exemplo-2", area: "Fotografia", ano: "2022", tecnica: "Fotografia", dimensoes: "60 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#7a8450", imagem: "", alt: "Obra Título da obra 3" },
         { id: "obra-4", nome: "Título da obra 4", artista: "artista-1", exposicao: "exposicao-exemplo-3", area: "Pintura", ano: "2017", tecnica: "Desenho", dimensoes: "50 × 70 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#d9a441", imagem: "", alt: "Obra Título da obra 4" }
-    ],
-
-    atividades: [
-        { id: "atividade-1", nome: "Visita mediada", tipo: "Visita", publico: "Escolas e grupos", data: "Agendamento prévio", descricao: "Percurso conduzido por educadores pelas exposições em cartaz." },
-        { id: "atividade-2", nome: "Oficina de criação", tipo: "Oficina", publico: "Famílias e crianças", data: "Aos sábados", descricao: "Atividade prática que explora técnicas e ideias das exposições." },
-        { id: "atividade-3", nome: "Encontro com artistas", tipo: "Encontro", publico: "Todos os públicos", data: "Data a definir", descricao: "Conversa aberta com artistas e curadores." }
     ]
 };
