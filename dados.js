@@ -49,7 +49,19 @@ const dadosSite = {
         login_titulo: "Entrar", login_usuario: "Usuário", login_senha: "Senha", login_entrar: "Entrar",
         login_campos: "Preencha o usuário e a senha.", login_erro_titulo: "Não foi possível entrar",
         login_erro: "Usuário ou senha inválidos. Confira os dados e tente novamente.",
-        login_tentar_novamente: "Tentar novamente", login_fechar: "Fechar", ola_usuario: "Olá, {nome}", sair: "sair"
+        login_tentar_novamente: "Tentar novamente", login_fechar: "Fechar", ola_usuario: "Olá, {nome}", sair: "sair",
+        adicionar: "adicionar", adicionar_exposicao: "Adicionar exposição", adicionar_artista: "Adicionar artista", adicionar_obra: "Adicionar obra",
+        adicionar_dica: "Escreva o conteúdo em português: a versão em inglês é traduzida automaticamente.",
+        adicionar_obrigatorio: "Campos com * são obrigatórios.",
+        adicionar_erro_salvar: "Não foi possível salvar neste navegador. Verifique se o armazenamento do navegador está liberado.",
+        salvar: "Salvar", limpar_formulario: "Limpar", campo_obrigatorio: "Preencha este campo.", escolha: "Escolha…", nenhuma: "Nenhuma",
+        campo_nome: "Nome", campo_titulo: "Título", campo_area: "Área (separe por vírgula)", campo_cor: "Cor de destaque",
+        campo_bio: "Biografia", campo_cv: "CV (um item por linha)", campo_artistas: "Artistas", campo_artista: "Artista",
+        campo_curadoria: "Curadoria", campo_local: "Local", campo_periodo: "Período", campo_descricao: "Descrição",
+        campo_texto: "Texto (um parágrafo por linha)", campo_visita: "Informações de visitação", campo_creditos: "Créditos das imagens",
+        campo_imagens: "Imagens (um caminho por linha, ex.: imagem/expo1.jpg)", campo_imagem: "Imagem (caminho, ex.: imagem/obra1.jpg)",
+        campo_alt: "Descrição da imagem (acessibilidade)", campo_exposicao: "Exposição", campo_ano: "Ano",
+        campo_tecnica: "Técnica", campo_dimensoes: "Dimensões"
     },
 
     museu: {

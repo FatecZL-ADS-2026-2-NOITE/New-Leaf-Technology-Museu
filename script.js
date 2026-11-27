@@ -9,6 +9,11 @@ const contador = document.getElementById('contador');
 
 // Os dados vêm de dados.js (única fonte, em português). O I18nService (i18n-service.js)
 // devolve esses mesmos dados já traduzidos para o idioma escolhido.
+// Exposições, artistas e obras adicionados pelo botão "adicionar" (guardados neste navegador)
+// entram nos dados antes da tradução.
+const registros = new RegistrosService();
+registros.mesclarEm(dadosSite);
+
 const i18n = new I18nService(dadosSite);
 const idioma = i18n.idioma;
 
@@ -176,6 +181,8 @@ function atualizarAreaLogin() {
     if (area) {
         area.innerHTML = htmlAreaLogin();
     }
+
+    atualizarBotaoAdicionar();
 }
 
 // Indica que o pop-up de erro foi aberto e que o login deve voltar depois dele.
@@ -257,6 +264,17 @@ function montarJanelasLogin() {
     });
 }
 
+// Fecha uma janela mesmo que ela ainda esteja abrindo (o Bootstrap ignora hide() durante a animação).
+function fecharJanela(janela) {
+    const instancia = bootstrap.Modal.getOrCreateInstance(janela);
+    const aoMostrar = () => instancia.hide();
+
+    janela.addEventListener('shown.bs.modal', aoMostrar, { once: true });
+    janela.addEventListener('hidden.bs.modal', () => janela.removeEventListener('shown.bs.modal', aoMostrar), { once: true });
+
+    instancia.hide();
+}
+
 // Fecha o login e abre o pop-up de erro.
 function mostrarErroLogin(chaveMensagem) {
     const janelaLogin = document.getElementById('modalLogin');
@@ -269,7 +287,7 @@ function mostrarErroLogin(chaveMensagem) {
         bootstrap.Modal.getOrCreateInstance(janelaErro).show();
     }, { once: true });
 
-    bootstrap.Modal.getOrCreateInstance(janelaLogin).hide();
+    fecharJanela(janelaLogin);
 }
 
 // Botão "sair": desfaz o login e volta o botão "login" ao menu.
@@ -299,12 +317,308 @@ document.addEventListener('submit', evento => {
     }
 
     if (auth.entrar(login, senha)) {
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalLogin')).hide();
+        fecharJanela(document.getElementById('modalLogin'));
         atualizarAreaLogin();
     } else {
         mostrarErroLogin('login_erro');
     }
 });
+
+
+// ---------- Adicionar (exposição, artista ou obra) ----------
+
+// Campos de cada formulário, conforme dados.js. tipo: texto | area-texto | lista (um item por linha)
+// | cor | status | artistas (várias caixas) | artista / exposicao (lista de escolha).
+const CAMPOS_ARTISTA = [
+    { nome: 'nome', rotulo: 'campo_nome', tipo: 'texto', obrigatorio: true },
+    { nome: 'area', rotulo: 'campo_area', tipo: 'texto', obrigatorio: true },
+    { nome: 'cor', rotulo: 'campo_cor', tipo: 'cor', padrao: '#c8553d', meia: true },
+    { nome: 'bio', rotulo: 'campo_bio', tipo: 'area-texto', linhas: 4 },
+    { nome: 'cv', rotulo: 'campo_cv', tipo: 'lista', linhas: 4 }
+];
+
+const CAMPOS_EXPOSICAO = [
+    { nome: 'nome', rotulo: 'campo_nome', tipo: 'texto', obrigatorio: true },
+    { nome: 'area', rotulo: 'campo_area', tipo: 'texto', obrigatorio: true },
+    { nome: 'artistas', rotulo: 'campo_artistas', tipo: 'artistas' },
+    { nome: 'curadoria', rotulo: 'campo_curadoria', tipo: 'texto' },
+    { nome: 'local', rotulo: 'campo_local', tipo: 'texto' },
+    { nome: 'periodo', rotulo: 'campo_periodo', tipo: 'texto', obrigatorio: true },
+    { nome: 'descricao', rotulo: 'campo_descricao', tipo: 'area-texto', linhas: 2 },
+    { nome: 'texto', rotulo: 'campo_texto', tipo: 'lista', linhas: 5 },
+    { nome: 'visita', rotulo: 'campo_visita', tipo: 'area-texto', linhas: 2 },
+    { nome: 'creditos', rotulo: 'campo_creditos', tipo: 'texto' },
+    { nome: 'status', rotulo: 'situacao', tipo: 'status', meia: true },
+    { nome: 'cor', rotulo: 'campo_cor', tipo: 'cor', padrao: '#e3262e', meia: true },
+    { nome: 'imagens', rotulo: 'campo_imagens', tipo: 'lista', linhas: 3 },
+    { nome: 'alt', rotulo: 'campo_alt', tipo: 'texto' }
+];
+
+const CAMPOS_OBRA = [
+    { nome: 'nome', rotulo: 'campo_titulo', tipo: 'texto', obrigatorio: true },
+    { nome: 'artista', rotulo: 'campo_artista', tipo: 'artista', obrigatorio: true },
+    { nome: 'area', rotulo: 'campo_area', tipo: 'texto', obrigatorio: true },
+    { nome: 'ano', rotulo: 'campo_ano', tipo: 'texto', meia: true },
+    { nome: 'dimensoes', rotulo: 'campo_dimensoes', tipo: 'texto', meia: true },
+    { nome: 'tecnica', rotulo: 'campo_tecnica', tipo: 'texto' },
+    { nome: 'exposicao', rotulo: 'campo_exposicao', tipo: 'exposicao' },
+    { nome: 'descricao', rotulo: 'campo_descricao', tipo: 'area-texto', linhas: 3 },
+    { nome: 'cor', rotulo: 'campo_cor', tipo: 'cor', padrao: '#c8553d', meia: true },
+    { nome: 'imagem', rotulo: 'campo_imagem', tipo: 'texto' },
+    { nome: 'alt', rotulo: 'campo_alt', tipo: 'texto' }
+];
+
+// Só as telas de exposições, artistas e obras têm o botão "adicionar".
+const formularios = {
+    exposicoes: { tipo: 'exposicao', lista: 'exposicoes', titulo: 'adicionar_exposicao', campos: CAMPOS_EXPOSICAO },
+    artistas: { tipo: 'artista', lista: 'artistas', titulo: 'adicionar_artista', campos: CAMPOS_ARTISTA },
+    obras: { tipo: 'obra', lista: 'obras', titulo: 'adicionar_obra', campos: CAMPOS_OBRA }
+};
+
+const formulario = formularios[pagina];
+
+
+function htmlCampoAdicionar(c) {
+    const id = 'add-' + c.nome;
+    const rotulo = `${te(c.rotulo)}${c.obrigatorio ? ' *' : ''}`;
+    const aviso = `<div class="invalid-feedback">${te('campo_obrigatorio')}</div>`;
+    const obrig = c.obrigatorio ? ' aria-required="true"' : '';
+    let controle;
+
+    if (c.tipo === 'texto') {
+        controle = `<input type="text" class="form-control rounded-0" id="${id}" name="${c.nome}"${obrig}>${aviso}`;
+    } else if (c.tipo === 'area-texto' || c.tipo === 'lista') {
+        controle = `<textarea class="form-control rounded-0" id="${id}" name="${c.nome}" rows="${c.linhas || 3}"></textarea>`;
+    } else if (c.tipo === 'cor') {
+        controle = `<input type="color" class="form-control form-control-color rounded-0" id="${id}" name="${c.nome}" value="${c.padrao}">`;
+    } else if (c.tipo === 'status') {
+        controle = `<select class="form-select rounded-0" id="${id}" name="${c.nome}">
+            <option value="true">${te('status_em_cartaz')}</option>
+            <option value="false">${te('status_encerrada')}</option>
+        </select>`;
+    } else if (c.tipo === 'artista') {
+        controle = `<select class="form-select rounded-0" id="${id}" name="${c.nome}"${obrig}>
+            <option value="">${te('escolha')}</option>
+            ${artistas.map(a => `<option value="${escaparHTML(a.id)}">${escaparHTML(a.nome)}</option>`).join('')}
+        </select>${aviso}`;
+    } else if (c.tipo === 'exposicao') {
+        controle = `<select class="form-select rounded-0" id="${id}" name="${c.nome}">
+            <option value="">${te('nenhuma')}</option>
+            ${exposicoes.map(e => `<option value="${escaparHTML(e.id)}">${escaparHTML(e.nome)}</option>`).join('')}
+        </select>`;
+    } else if (c.tipo === 'artistas') {
+        const caixas = artistas.map((a, i) => `
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" name="artistas" value="${escaparHTML(a.id)}" id="${id}-${i}">
+                <label class="form-check-label" for="${id}-${i}">${escaparHTML(a.nome)}</label>
+            </div>`).join('');
+
+        return `
+            <div class="col-12">
+                <span class="form-label fw-semibold d-block" id="rot-${id}">${rotulo}</span>
+                <div class="lista-areas" role="group" aria-labelledby="rot-${id}">${caixas || `<span class="texto-pequeno">${te('nada_cadastrado')}</span>`}</div>
+            </div>`;
+    }
+
+    return `
+        <div class="col-12 ${c.meia ? 'col-md-6' : ''}">
+            <label class="form-label fw-semibold" for="${id}">${rotulo}</label>
+            ${controle}
+        </div>`;
+}
+
+
+// Cria uma vez só a janela do formulário (com o "x" no canto, "Limpar" e "Salvar").
+function montarJanelaAdicionar() {
+    if (!formulario || document.getElementById('janelaAdicionar')) {
+        return;
+    }
+
+    const area = document.createElement('div');
+    area.id = 'janelaAdicionar';
+
+    area.innerHTML = `
+        <div class="modal fade" id="modalAdicionar" tabindex="-1" aria-labelledby="tituloAdicionar" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+                <div class="modal-content rounded-0">
+                    <div class="modal-header">
+                        <h2 id="tituloAdicionar" class="titulo-secao">${te(formulario.titulo)}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${te('login_fechar')}"></button>
+                    </div>
+                    <div class="modal-body px-4">
+                        <p class="texto-pequeno">${te('adicionar_dica')} ${te('adicionar_obrigatorio')}</p>
+                        <form id="formAdicionar" novalidate>
+                            <div class="row g-3">${formulario.campos.map(htmlCampoAdicionar).join('')}</div>
+                        </form>
+                        <div id="erroAdicionar" class="alert alert-danger rounded-0 mt-3 d-none" role="alert">${te('adicionar_erro_salvar')}</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="botao-contorno" id="botaoLimparAdicionar">${te('limpar_formulario')}</button>
+                        <button type="submit" class="botao-escuro" form="formAdicionar">${te('salvar')}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(area);
+
+    const janela = document.getElementById('modalAdicionar');
+
+    document.getElementById('botaoLimparAdicionar').addEventListener('click', limparFormularioAdicionar);
+
+    // Ao fechar (no "x", fora da janela ou com Esc), o formulário volta em branco.
+    janela.addEventListener('hidden.bs.modal', limparFormularioAdicionar);
+
+    janela.addEventListener('shown.bs.modal', () => {
+        janela.querySelector('input[type="text"], textarea').focus();
+    });
+}
+
+
+// Deixa o formulário em branco.
+function limparFormularioAdicionar() {
+    const form = document.getElementById('formAdicionar');
+
+    form.reset();
+    form.querySelectorAll('.is-invalid').forEach(campo => campo.classList.remove('is-invalid'));
+    document.getElementById('erroAdicionar').classList.add('d-none');
+}
+
+
+// Próximo id livre: exposicao-4, artista-4, obra-5...
+function gerarIdNovo(tipo, lista) {
+    const maior = lista.reduce((m, item) => {
+        const numero = Number((String(item.id).match(/(\d+)$/) || [])[1]) || 0;
+        return Math.max(m, numero);
+    }, 0);
+
+    let n = maior + 1;
+
+    while (lista.some(item => item.id === `${tipo}-${n}`)) {
+        n++;
+    }
+
+    return `${tipo}-${n}`;
+}
+
+
+function lerCampoAdicionar(c, form) {
+    if (c.tipo === 'artistas') {
+        return Array.from(form.querySelectorAll('input[name="artistas"]:checked')).map(caixa => caixa.value);
+    }
+
+    const valor = document.getElementById('add-' + c.nome).value;
+
+    if (c.tipo === 'lista') {
+        return valor.split('\n').map(linha => linha.trim()).filter(Boolean);
+    }
+
+    if (c.tipo === 'status') {
+        return valor === 'true';
+    }
+
+    return valor.trim();
+}
+
+
+// Confere os campos obrigatórios e guarda o novo registro.
+function salvarNovoRegistro() {
+    const form = document.getElementById('formAdicionar');
+    const dados = {};
+    let primeiroInvalido = null;
+
+    document.getElementById('erroAdicionar').classList.add('d-none');
+
+    formulario.campos.forEach(c => {
+        dados[c.nome] = lerCampoAdicionar(c, form);
+
+        const campo = document.getElementById('add-' + c.nome);
+
+        if (campo && campo.classList.contains('is-invalid')) {
+            campo.classList.remove('is-invalid');
+        }
+
+        if (c.obrigatorio && !dados[c.nome]) {
+            campo.classList.add('is-invalid');
+            primeiroInvalido = primeiroInvalido || campo;
+        }
+    });
+
+    if (primeiroInvalido) {
+        primeiroInvalido.focus();
+        return;
+    }
+
+    const item = { id: gerarIdNovo(formulario.tipo, dadosSite[formulario.lista]), ...dados };
+
+    // Os dados são em português; sem descrição da imagem, uso uma padrão.
+    if (!item.alt && formulario.tipo === 'exposicao') {
+        item.alt = 'Imagem da exposição ' + item.nome;
+    }
+
+    if (!item.alt && formulario.tipo === 'obra') {
+        item.alt = 'Obra ' + item.nome;
+    }
+
+    if (!registros.salvar(formulario.lista, item)) {
+        document.getElementById('erroAdicionar').classList.remove('d-none');
+        return;
+    }
+
+    // Fecha a janela e recarrega a página para o novo item aparecer (e ser traduzido, em EN).
+    const janela = document.getElementById('modalAdicionar');
+
+    janela.addEventListener('hidden.bs.modal', () => window.location.reload(), { once: true });
+    fecharJanela(janela);
+}
+
+document.addEventListener('submit', evento => {
+    if (evento.target.id === 'formAdicionar') {
+        evento.preventDefault();
+        salvarNovoRegistro();
+    }
+});
+
+
+// Botão vermelho "adicionar" no canto inferior direito do painel de filtros; só aparece com login.
+function atualizarBotaoAdicionar() {
+    const painel = document.querySelector('.painel-filtros');
+
+    if (!formulario || !painel || !document.getElementById('modalAdicionar')) {
+        return;
+    }
+
+    let barra = painel.querySelector('.acoes-filtros');
+
+    if (!barra) {
+        barra = document.createElement('div');
+        barra.className = 'acoes-filtros';
+
+        // O botão "limpar filtros" (quando existe) passa para a mesma linha.
+        const limpar = document.getElementById('limparFiltros');
+
+        if (limpar) {
+            barra.appendChild(limpar);
+        }
+
+        painel.appendChild(barra);
+    }
+
+    const botao = barra.querySelector('.botao-adicionar');
+
+    if (auth.usuarioLogado()) {
+        if (!botao) {
+            barra.insertAdjacentHTML('beforeend', `<button type="button" class="botao-adicionar" data-bs-toggle="modal" data-bs-target="#modalAdicionar">${te('adicionar')}</button>`);
+        }
+    } else if (botao) {
+        botao.remove();
+    }
+
+    if (!barra.children.length) {
+        barra.remove();
+    }
+}
 
 
 // Monta o cabeçalho (menu do Bootstrap) e as janelas de login. Só depende dos textos fixos,
@@ -892,6 +1206,9 @@ function iniciarSite(dados) {
     if (pagina === 'artista') iniciarDetalhe('artista');
     if (pagina === 'educativo') iniciarEducativo();
     if (pagina === 'sobre') iniciarSobre();
+
+    montarJanelaAdicionar();
+    atualizarBotaoAdicionar();
 }
 
 

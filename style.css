@@ -511,3 +511,59 @@ button.botao-contorno {
 hr.linha-erro {
     border-top-color: var(--cor-vermelho);
 }
+
+
+/* Adicionar: botão vermelho no painel de filtros e janela do formulário */
+.acoes-filtros {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.acoes-filtros .botao-limpar {
+    margin-top: 0;
+}
+
+.botao-adicionar {
+    margin-left: auto;
+    padding: 8px 20px;
+    color: #fff;
+    background-color: var(--cor-vermelho);
+    border: 2px solid var(--cor-vermelho);
+    cursor: pointer;
+}
+
+.botao-adicionar:hover {
+    color: #fff;
+    background-color: var(--cor-preto);
+    border-color: var(--cor-preto);
+}
+
+button.botao-contorno {
+    background-color: transparent;
+}
+
+#modalAdicionar .modal-header {
+    padding: 20px 24px 8px;
+    border-top: 3px solid var(--cor-preto);
+    border-bottom: 0;
+}
+
+#modalAdicionar .titulo-secao {
+    margin: 0;
+}
+
+#modalAdicionar .modal-footer {
+    justify-content: space-between;
+    padding: 16px 24px;
+}
+
+#modalAdicionar .form-control-color {
+    width: 100%;
+}
+
+#modalAdicionar .lista-areas {
+    max-height: 140px;
+}
