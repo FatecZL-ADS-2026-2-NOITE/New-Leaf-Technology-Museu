@@ -1,9 +1,28 @@
-// Dados do site em PORTUGUÊS (PT-BR). Existe um arquivo igual em inglês: dados-en.js.
-// Cada exposição/feira/artista/obra tem o MESMO "id" nos dois arquivos. Ao criar um novo, preencha nos dois.
-// Imagens: coloque os arquivos na pasta "imagem" e escreva o caminho em "imagens" (ex.: "imagem/expo1.jpg").
-// Sem imagem, o site mostra blocos coloridos (campo "cor"), já com o carrossel funcionando.
-// Artistas: o carrossel usa as imagens das obras do artista (campo "imagem" em "obras").
-// ATENÇÃO: todos os textos abaixo são EXEMPLOS: troque pelos textos reais validados pelo museu.
+// =====================================================
+// DADOS DO SITE MAM - PORTUGUÊS (PT-BR)
+//
+// Este é o único arquivo de dados do site.
+//
+// O português é o idioma original e padrão.
+//
+// As traduções para outros idiomas são cadastradas
+// no arquivo i18n-service.js.
+//
+// Cada registro possui um ID único, utilizado pelo
+// serviço de internacionalização para localizar
+// suas respectivas traduções.
+//
+// Para adicionar um novo conteúdo:
+// 1. Cadastre o conteúdo em português aqui.
+// 2. Informe um ID exclusivo.
+// 3. Cadastre a tradução correspondente no
+//    i18n-service.js, utilizando o mesmo ID.
+//
+// Não é necessário duplicar os registros.
+//
+// Imagens: arquivos na pasta imagem.
+// Sem imagem, o site utiliza blocos coloridos.
+// =====================================================
 
 const dadosSite = {
 
@@ -131,8 +150,8 @@ const dadosSite = {
     ],
 
     atividades: [
-        { nome: "Visita mediada", tipo: "Visita", publico: "Escolas e grupos", data: "Agendamento prévio", descricao: "Percurso conduzido por educadores pelas exposições em cartaz." },
-        { nome: "Oficina de criação", tipo: "Oficina", publico: "Famílias e crianças", data: "Aos sábados", descricao: "Atividade prática que explora técnicas e ideias das exposições." },
-        { nome: "Encontro com artistas", tipo: "Encontro", publico: "Todos os públicos", data: "Data a definir", descricao: "Conversa aberta com artistas e curadores." }
+        { id: "atividade-1", nome: "Visita mediada", tipo: "Visita", publico: "Escolas e grupos", data: "Agendamento prévio", descricao: "Percurso conduzido por educadores pelas exposições em cartaz." },
+        { id: "atividade-2", nome: "Oficina de criação", tipo: "Oficina", publico: "Famílias e crianças", data: "Aos sábados", descricao: "Atividade prática que explora técnicas e ideias das exposições." },
+        { id: "atividade-3", nome: "Encontro com artistas", tipo: "Encontro", publico: "Todos os públicos", data: "Data a definir", descricao: "Conversa aberta com artistas e curadores." }
     ]
 };

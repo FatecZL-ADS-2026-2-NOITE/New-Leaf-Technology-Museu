@@ -7,63 +7,37 @@ const filtroStatus = document.getElementById('filtroStatus');
 const limparFiltros = document.getElementById('limparFiltros');
 const contador = document.getElementById('contador');
 
-// Os dados do idioma escolhido são carregados de dados-pt.js ou dados-en.js e guardados aqui.
-let idioma = 'pt';
-let museu, artistas, exposicoes, feiras, obras, atividades, textos, tipos;
+// Os dados vêm de dados-pt.js (única fonte, em português). O I18nService (i18n-service.js)
+// devolve esses mesmos dados já traduzidos para o idioma escolhido.
+const i18n = new I18nService(dadosSite);
+const idioma = i18n.idioma;
+let museu, artistas, exposicoes, feiras, obras, atividades, tipos;
 
 
 // ---------- Idioma ----------
 
-// Lê o idioma salvo no navegador (se não tiver nenhum, começa em português).
-function obterIdiomaSalvo() {
-    try {
-        const salvo = localStorage.getItem('idioma-mam');
-        return salvo === 'en' ? 'en' : 'pt';
-    } catch (erro) {
-        return 'pt';
-    }
-}
-
-// Carrega o arquivo de dados do idioma escolhido e só então monta a página.
-function carregarIdioma() {
-    idioma = obterIdiomaSalvo();
-
-    const arquivo = document.createElement('script');
-    arquivo.src = 'dados-' + idioma + '.js';
-    arquivo.onload = () => iniciarSite(dadosSite);
-    arquivo.onerror = () => {
-        tela.innerHTML = '<p class="mensagem-vazia">Não foi possível carregar os dados / Could not load the data (dados-' + idioma + '.js).</p>';
-    };
-
-    document.head.appendChild(arquivo);
-}
-
-// Ao clicar em PT ou EN, guardo a escolha e recarrego a página (ela continua na mesma exposição, feira ou artista).
+// Ao clicar em PT ou EN, o serviço guarda a escolha e a página recarrega (continua na mesma exposição, feira ou artista).
 document.addEventListener('click', evento => {
     const botao = evento.target.closest('.botao-idioma');
 
-    if (!botao || botao.dataset.idioma === idioma) {
+    if (!botao) return;
+
+    const novoIdioma = botao.dataset.idioma;
+
+    if (!novoIdioma || novoIdioma === i18n.idioma) {
         return;
     }
 
-    try {
-        localStorage.setItem('idioma-mam', botao.dataset.idioma);
-    } catch (erro) {
-        // Se o navegador não deixar salvar, a página volta para o português.
-    }
+    const alterado = i18n.definirIdioma(novoIdioma);
 
-    window.location.reload();
+    if (alterado) {
+        window.location.reload();
+    }
 });
 
 // Busca um texto fixo do idioma atual. Troca {n}, {nome}, {total} pelos valores informados.
 function t(chave, valores = {}) {
-    let texto = textos[chave] ?? chave;
-
-    Object.keys(valores).forEach(nome => {
-        texto = texto.replaceAll('{' + nome + '}', valores[nome]);
-    });
-
-    return texto;
+    return i18n.t(chave, valores);
 }
 
 
@@ -152,7 +126,7 @@ function montarImagem(src, cor, alt, matiz = 0) {
 
 // Troca os textos fixos que já estão escritos no HTML (títulos e filtros das páginas de lista).
 function aplicarTextosFixos() {
-    document.documentElement.lang = idioma === 'en' ? 'en' : 'pt-BR';
+    document.documentElement.lang = i18n.locale;
 
     document.querySelectorAll('[data-texto]').forEach(elemento => {
         elemento.textContent = t(elemento.dataset.texto);
@@ -166,8 +140,12 @@ function aplicarTextosFixos() {
         elemento.setAttribute('aria-label', t(elemento.dataset.aria));
     });
 
+    document.querySelectorAll('[data-title]').forEach(elemento => {
+    elemento.title = t(elemento.dataset.title);
+    });
+
     // As páginas de detalhe usam o nome do item como título; as outras usam o texto fixo.
-    if (textos['titulo_' + pagina]) {
+    if (i18n.temTexto('titulo_' + pagina)) {
         document.title = t('titulo_' + pagina) + ' – MAM';
     }
 }
@@ -198,9 +176,7 @@ function montarCabecalhoRodape() {
                             <li class="nav-item"><a class="nav-link ${l[2].includes(pagina) ? 'ativo' : ''}" href="${l[0]}">${te(l[1])}</a></li>
                         `).join('')}
                         <li class="nav-item ms-lg-2 seletor-idioma" role="group" aria-label="${te('aria_idioma')}">
-                            <button type="button" class="botao-idioma ${idioma === 'pt' ? 'ativo' : ''}" data-idioma="pt" lang="pt" aria-pressed="${idioma === 'pt'}">PT</button>
-                            <span aria-hidden="true">|</span>
-                            <button type="button" class="botao-idioma ${idioma === 'en' ? 'ativo' : ''}" data-idioma="en" lang="en" aria-pressed="${idioma === 'en'}">EN</button>
+                            ${i18n.idiomas.map((codigo, i) => `${i > 0 ? '<span aria-hidden="true">|</span>' : ''}<button type="button" class="botao-idioma ${idioma === codigo ? 'ativo' : ''}" data-idioma="${codigo}" lang="${codigo}" aria-pressed="${idioma === codigo}">${codigo.toUpperCase()}</button>`).join('')}
                         </li>
                         <li class="nav-item ms-lg-3"><a class="botao-escuro" href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('ingressos')}</a></li>
                     </ul>
@@ -723,7 +699,7 @@ function iniciarSobre() {
 }
 
 
-// Depois que o arquivo do idioma carrega, guardo os dados e monto a página.
+// Guardo os dados (já no idioma escolhido) e monto a página.
 function iniciarSite(dados) {
     museu = dados.museu;
     artistas = dados.artistas;
@@ -731,7 +707,6 @@ function iniciarSite(dados) {
     feiras = dados.feiras;
     obras = dados.obras;
     atividades = dados.atividades;
-    textos = dados.textos;
 
     // Cada tipo de página de detalhe (exposição, feira, artista) usa a mesma estrutura, só mudam estes dados.
     tipos = {
@@ -756,5 +731,34 @@ function iniciarSite(dados) {
 }
 
 
-// Quando a página abre, carrego o idioma escolhido (ou português, se ainda não escolheu).
-carregarIdioma();
+// Inicializa o site somente depois de obter os dados
+// no idioma escolhido pelo visitante.
+async function inicializarAplicacao() {
+
+    try {
+
+        // Em português, utiliza diretamente os dados originais.
+        // Em inglês, solicita as traduções necessárias ao serviço.
+        const dados = await i18n.obterDados();
+
+        // Só monta a interface depois de receber os dados.
+        iniciarSite(dados);
+
+    } catch (erro) {
+
+        console.error(
+            'Erro ao inicializar o site:',
+            erro
+        );
+
+        tela.innerHTML = `
+            <p class="mensagem-vazia">
+                Não foi possível carregar o conteúdo do site.
+                Tente atualizar a página.
+            </p>
+        `;
+    }
+}
+
+// Inicia a aplicação.
+inicializarAplicacao();
