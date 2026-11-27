@@ -7,10 +7,13 @@ const filtroStatus = document.getElementById('filtroStatus');
 const limparFiltros = document.getElementById('limparFiltros');
 const contador = document.getElementById('contador');
 
-// Os dados vêm de dados-pt.js (única fonte, em português). O I18nService (i18n-service.js)
+// Os dados vêm de dados.js (única fonte, em português). O I18nService (i18n-service.js)
 // devolve esses mesmos dados já traduzidos para o idioma escolhido.
 const i18n = new I18nService(dadosSite);
 const idioma = i18n.idioma;
+
+// Usuários e validação do login (auth-service.js).
+const auth = new AuthService(usuariosSite);
 let museu, artistas, exposicoes, feiras, obras, atividades, tipos;
 
 
@@ -151,8 +154,162 @@ function aplicarTextosFixos() {
 }
 
 
-// Monta o cabeçalho (menu do Bootstrap), o rodapé e a janela das obras, que se repetem em todas as páginas.
-function montarCabecalhoRodape() {
+// ---------- Login ----------
+
+// Área do menu: botão "login" ou, depois de entrar, só "Olá, [nome]".
+function htmlAreaLogin() {
+    const usuario = auth.usuarioLogado();
+
+    if (usuario) {
+        return `
+            <span class="saudacao-usuario">${te('ola_usuario', { nome: usuario.nome })}</span>
+            <button type="button" class="botao-sair" id="botaoSair">${te('sair')}</button>
+        `;
+    }
+
+    return `<button type="button" class="botao-escuro" data-bs-toggle="modal" data-bs-target="#modalLogin">${te('login')}</button>`;
+}
+
+function atualizarAreaLogin() {
+    const area = document.getElementById('areaLogin');
+
+    if (area) {
+        area.innerHTML = htmlAreaLogin();
+    }
+}
+
+// Indica que o pop-up de erro foi aberto e que o login deve voltar depois dele.
+let reabrirLoginAposErro = false;
+
+// Cria uma vez só as janelas de login e de erro (mesmo visual da janela das obras).
+function montarJanelasLogin() {
+    if (document.getElementById('janelasLogin')) {
+        return;
+    }
+
+    const area = document.createElement('div');
+    area.id = 'janelasLogin';
+
+    area.innerHTML = `
+        <div class="modal fade" id="modalLogin" tabindex="-1" aria-labelledby="tituloLogin" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm-login">
+                <div class="modal-content rounded-0">
+                    <div class="modal-body p-4">
+                        <button type="button" class="btn-close float-end" data-bs-dismiss="modal" aria-label="${te('login_fechar')}"></button>
+                        <hr class="linha">
+                        <h2 id="tituloLogin" class="titulo-secao">${te('login_titulo')}</h2>
+                        <form id="formLogin" novalidate>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" for="loginUsuario">${te('login_usuario')}</label>
+                                <input type="text" class="form-control" id="loginUsuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false">
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold" for="loginSenha">${te('login_senha')}</label>
+                                <input type="password" class="form-control" id="loginSenha" name="senha" autocomplete="current-password">
+                            </div>
+                            <button type="submit" class="botao-escuro w-100">${te('login_entrar')}</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modalLoginErro" tabindex="-1" aria-labelledby="tituloLoginErro" aria-describedby="mensagemLoginErro" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm-login">
+                <div class="modal-content rounded-0">
+                    <div class="modal-body p-4">
+                        <button type="button" class="btn-close float-end" data-bs-dismiss="modal" aria-label="${te('login_fechar')}"></button>
+                        <hr class="linha linha-erro">
+                        <h2 id="tituloLoginErro" class="titulo-secao">${te('login_erro_titulo')}</h2>
+                        <p id="mensagemLoginErro" role="alert"></p>
+                        <button type="button" class="botao-escuro w-100" data-bs-dismiss="modal">${te('login_tentar_novamente')}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(area);
+
+    const janelaLogin = document.getElementById('modalLogin');
+    const janelaErro = document.getElementById('modalLoginErro');
+    const campoUsuario = document.getElementById('loginUsuario');
+    const campoSenha = document.getElementById('loginSenha');
+
+    janelaLogin.addEventListener('shown.bs.modal', () => {
+        (campoUsuario.value ? campoSenha : campoUsuario).focus();
+    });
+
+    // A senha nunca fica no campo; o usuário só é mantido quando o login volta depois de um erro.
+    janelaLogin.addEventListener('hidden.bs.modal', () => {
+        campoSenha.value = '';
+
+        if (!reabrirLoginAposErro) {
+            campoUsuario.value = '';
+        }
+    });
+
+    janelaErro.addEventListener('hidden.bs.modal', () => {
+        if (reabrirLoginAposErro) {
+            reabrirLoginAposErro = false;
+            bootstrap.Modal.getOrCreateInstance(janelaLogin).show();
+        }
+    });
+}
+
+// Fecha o login e abre o pop-up de erro.
+function mostrarErroLogin(chaveMensagem) {
+    const janelaLogin = document.getElementById('modalLogin');
+    const janelaErro = document.getElementById('modalLoginErro');
+
+    document.getElementById('mensagemLoginErro').textContent = t(chaveMensagem);
+    reabrirLoginAposErro = true;
+
+    janelaLogin.addEventListener('hidden.bs.modal', () => {
+        bootstrap.Modal.getOrCreateInstance(janelaErro).show();
+    }, { once: true });
+
+    bootstrap.Modal.getOrCreateInstance(janelaLogin).hide();
+}
+
+// Botão "sair": desfaz o login e volta o botão "login" ao menu.
+document.addEventListener('click', evento => {
+    if (!evento.target.closest('#botaoSair')) {
+        return;
+    }
+
+    auth.sair();
+    atualizarAreaLogin();
+});
+
+// Envio do formulário (botão "entrar" ou tecla Enter).
+document.addEventListener('submit', evento => {
+    if (evento.target.id !== 'formLogin') {
+        return;
+    }
+
+    evento.preventDefault();
+
+    const login = document.getElementById('loginUsuario').value.trim();
+    const senha = document.getElementById('loginSenha').value;
+
+    if (!login || !senha) {
+        mostrarErroLogin('login_campos');
+        return;
+    }
+
+    if (auth.entrar(login, senha)) {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalLogin')).hide();
+        atualizarAreaLogin();
+    } else {
+        mostrarErroLogin('login_erro');
+    }
+});
+
+
+// Monta o cabeçalho (menu do Bootstrap) e as janelas de login. Só depende dos textos fixos,
+// por isso pode aparecer antes de os dados serem traduzidos.
+function montarCabecalho() {
     const links = [
         ['exposicoes.html', 'menu_exposicoes', ['exposicoes', 'exposicao']],
         ['feiras.html', 'menu_feiras', ['feiras', 'feira']],
@@ -178,13 +335,19 @@ function montarCabecalhoRodape() {
                         <li class="nav-item ms-lg-2 seletor-idioma" role="group" aria-label="${te('aria_idioma')}">
                             ${i18n.idiomas.map((codigo, i) => `${i > 0 ? '<span aria-hidden="true">|</span>' : ''}<button type="button" class="botao-idioma ${idioma === codigo ? 'ativo' : ''}" data-idioma="${codigo}" lang="${codigo}" aria-pressed="${idioma === codigo}">${codigo.toUpperCase()}</button>`).join('')}
                         </li>
-                        <li class="nav-item ms-lg-3"><a class="botao-escuro" href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('ingressos')}</a></li>
+                        <li class="nav-item ms-lg-3" id="areaLogin">${htmlAreaLogin()}</li>
                     </ul>
                 </div>
             </nav>
         </header>
     `;
 
+    montarJanelasLogin();
+}
+
+
+// Monta o rodapé e a janela das obras, que se repetem em todas as páginas.
+function montarRodape() {
     document.getElementById('rodape').innerHTML = `
         <footer class="rodape">
             <div class="container row g-4 mx-auto">
@@ -716,7 +879,8 @@ function iniciarSite(dados) {
     };
 
     aplicarTextosFixos();
-    montarCabecalhoRodape();
+    montarCabecalho();
+    montarRodape();
 
     if (pagina === 'index') iniciarInicio();
     if (pagina === 'exposicoes') iniciarLista(exposicoes, montarCartaoExposicao, 'contador_exposicoes');
@@ -734,6 +898,15 @@ function iniciarSite(dados) {
 // Inicializa o site somente depois de obter os dados
 // no idioma escolhido pelo visitante.
 async function inicializarAplicacao() {
+
+    // Em inglês, a primeira visita pode levar alguns segundos para traduzir o conteúdo.
+    // Enquanto isso o menu já aparece (com o seletor de idioma, para voltar ao português).
+    if (idioma !== i18n.idiomaPadrao) {
+        aplicarTextosFixos();
+        montarCabecalho();
+
+        tela.innerHTML = `<p class="mensagem-vazia" role="status">${te('traduzindo')}</p>`;
+    }
 
     try {
 

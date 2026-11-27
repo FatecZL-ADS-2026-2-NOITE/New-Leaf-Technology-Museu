@@ -1,7 +1,27 @@
-SITE MAM (Bootstrap + JS + dados em PT e EN)
-- Abra index.html (precisa de internet para carregar Bootstrap e a fonte).
-- Idiomas: dados-pt.js (português) e dados-en.js (inglês). O botão PT | EN no menu guarda a escolha e o site carrega o arquivo do idioma escolhido.
-- Nova exposição, feira, artista ou obra: copie um bloco e preencha NOS DOIS arquivos, com o MESMO "id". Os textos fixos (menu, botões, filtros) ficam em "textos".
+SITE MAM (Bootstrap + JS) - dados em português, tradução dinâmica para inglês e login
+
+ARQUIVOS
+- index.html e demais páginas: abra index.html (precisa de internet para Bootstrap, fonte e tradução).
+- dados.js: ÚNICO arquivo de dados, em português (exposições, feiras, artistas, obras, atividades, textos fixos).
+- i18n-service.js: I18nService. Escolhe o idioma (botão PT | EN, guardado no navegador) e traduz os dados na hora.
+- auth-service.js: lista de usuários e validação do login.
+- script.js: monta as páginas. style.css: visual.
+- Ordem dos scripts em cada página: dados.js, i18n-service.js, auth-service.js, script.js.
+
+DADOS E TRADUÇÃO
+- Cadastre tudo só em português, em dados.js, com um "id" único. Não existe versão em inglês para preencher.
+- Em EN, o I18nService traduz os textos pela API gratuita MyMemory e guarda o resultado no navegador (localStorage): cada texto é traduzido uma vez por visitante.
+- Campos traduzidos: lista "camposTraduziveis" em i18n-service.js. Não são traduzidos: id, cor, imagens, links, status, ano, dimensões, nome de artistas, nome de exposições, feiras e obras, curadoria e endereço. Para traduzir também os nomes, acrescente 'nome' à lista do grupo.
+- Textos fixos (menu, botões, filtros): têm tradução própria em i18n-service.js (objeto "traducoes"). Uma chave nova criada em dados.js sem tradução ali é traduzida pela API automaticamente.
+- Limite da API: ~5.000 caracteres por dia sem e-mail; preencha "emailApi" em i18n-service.js para ~50.000. Ao atingir o limite, o site continua em português e tenta de novo depois de 1 hora. Se o site tiver muito conteúdo ou muitos acessos, troque por uma API paga (ex.: Google Cloud Translation) alterando só "requisitarTraducao".
 - Páginas de detalhe: exposicao.html?id=..., feira.html?id=..., artista.html?id=...
 - Fotos: pasta "imagem", com o caminho em "imagens" (exposições e feiras) ou "imagem" (obras).
-- Todos os textos são exemplos: troque pelos reais.
+
+LOGIN
+- O botão "login" do menu abre um pop-up (usuário e senha). Se os dados existirem em auth-service.js, o botão some e aparece "Olá, [nome]". Se não, abre um pop-up de erro.
+- O login vale enquanto a aba do navegador estiver aberta. O botão "sair", ao lado do nome, desfaz o login na hora.
+- Novo usuário: acrescente um item em "usuariosSite" no auth-service.js, com usuario, senha e nome (as senhas ficam escritas direto no arquivo).
+- Usuários de exemplo: maria / mam@2026 e joao / museu123. Troque ou apague antes de publicar.
+- ATENÇÃO: o login roda no navegador e qualquer pessoa consegue ler auth-service.js. Serve para uma área simples; conteúdo sigiloso exige validação em servidor.
+
+Todos os textos de dados.js são exemplos: troque pelos reais.

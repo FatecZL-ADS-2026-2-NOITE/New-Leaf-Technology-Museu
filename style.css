@@ -458,3 +458,56 @@ hr.linha {
     font-weight: 700;
     border-bottom-color: var(--cor-vermelho);
 }
+
+
+/* Login: botão do menu, saudação e janelas (mesmo padrão da janela das obras) */
+button.botao-escuro,
+button.botao-contorno {
+    cursor: pointer;
+}
+
+#areaLogin {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.botao-sair {
+    padding: 2px 10px;
+    color: var(--cor-preto);
+    font-size: 0.85rem;
+    background: transparent;
+    border: 2px solid var(--cor-preto);
+    cursor: pointer;
+}
+
+.botao-sair:hover {
+    color: #fff;
+    background-color: var(--cor-preto);
+}
+
+.saudacao-usuario {
+    display: inline-block;
+    padding: 2px 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--cor-preto);
+    border-bottom: 2px solid var(--cor-vermelho);
+}
+
+.modal-sm-login {
+    max-width: 420px;
+}
+
+#modalLogin .form-control {
+    border-radius: 0;
+}
+
+#modalLogin .titulo-secao,
+#modalLoginErro .titulo-secao {
+    margin-bottom: 18px;
+}
+
+hr.linha-erro {
+    border-top-color: var(--cor-vermelho);
+}
