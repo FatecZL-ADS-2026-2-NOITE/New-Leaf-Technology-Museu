@@ -80,7 +80,7 @@ const dadosSite = {
             ],
             visita: "Informações de visitação: horários, classificação e acessibilidade.",
             creditos: "Créditos das imagens: fotógrafo ou arquivo.",
-            status: true, cor: "#e3262e", imagens: [], alt: "Imagem da exposição Exposição Exemplo Um"
+            status: true, cor: "#e3262e", imagens: ["imagens/expo1.jpg"], alt: "Imagem da exposição Exposição Exemplo Um"
         },
         {
             id: "exposicao-exemplo-2", nome: "Exposição Exemplo Dois", area: "Fotografia",
@@ -89,7 +89,7 @@ const dadosSite = {
             descricao: "Resumo curto da exposição, em uma ou duas linhas.",
             texto: ["Texto de apresentação conceitual da exposição.", "Segundo parágrafo."],
             visita: "Informações de visitação.", creditos: "Créditos das imagens.",
-            status: true, cor: "#2b4c7e", imagens: [], alt: "Imagem da exposição Exposição Exemplo Dois"
+            status: true, cor: "#2b4c7e", imagens: ["imagens/expo2.jpg"], alt: "Imagem da exposição Exposição Exemplo Dois"
         },
         {
             id: "exposicao-exemplo-3", nome: "Exposição Exemplo Três", area: "Pintura, Fotografia",
@@ -98,7 +98,7 @@ const dadosSite = {
             descricao: "Exposição encerrada, mantida no arquivo do museu.",
             texto: ["Texto de apresentação da exposição encerrada."],
             visita: "", creditos: "Créditos das imagens.",
-            status: false, cor: "#d9a441", imagens: [], alt: "Imagem da exposição Exposição Exemplo Três"
+            status: false, cor: "#d9a441", imagens: ["imagens/expo3.jpg"], alt: "Imagem da exposição Exposição Exemplo Três"
         }
     ],
 
@@ -112,22 +112,22 @@ const dadosSite = {
                 "Segundo parágrafo, com o contexto da feira."
             ],
             creditos: "Créditos das imagens.",
-            status: true, cor: "#1f6f5c", imagens: [], alt: "Imagem do estande na Feira Exemplo Um"
+            status: true, cor: "#1f6f5c", imagens: ["imagens/feira1.jpg"], alt: "Imagem do estande na Feira Exemplo Um"
         },
         {
             id: "feira-exemplo-2", nome: "Feira Exemplo Dois", area: "Fotografia",
             artistas: ["artista-3"], local: "Estande B4, Local da feira, Cidade", periodo: "10.2026",
             descricao: "Participação encerrada, mantida no arquivo.",
             texto: ["Texto sobre a participação na feira."], creditos: "Créditos das imagens.",
-            status: false, cor: "#8a4f7d", imagens: [], alt: "Imagem do estande na Feira Exemplo Dois"
+            status: false, cor: "#8a4f7d", imagens: ["imagens/feira2.jpg"], alt: "Imagem do estande na Feira Exemplo Dois"
         }
     ],
 
     obras: [
-        { id: "obra-1", nome: "Título da obra 1", artista: "artista-1", exposicao: "exposicao-exemplo-1", area: "Pintura", ano: "2019", tecnica: "Óleo sobre tela", dimensoes: "120 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#c8553d", imagem: "", alt: "Obra Título da obra 1" },
-        { id: "obra-2", nome: "Título da obra 2", artista: "artista-2", exposicao: "exposicao-exemplo-1", area: "Escultura", ano: "2021", tecnica: "Aço e tinta", dimensoes: "200 × 80 × 80 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#5b7c99", imagem: "", alt: "Obra Título da obra 2" },
-        { id: "obra-3", nome: "Título da obra 3", artista: "artista-3", exposicao: "exposicao-exemplo-2", area: "Fotografia", ano: "2022", tecnica: "Fotografia", dimensoes: "60 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#7a8450", imagem: "", alt: "Obra Título da obra 3" },
-        { id: "obra-4", nome: "Título da obra 4", artista: "artista-1", exposicao: "exposicao-exemplo-3", area: "Pintura", ano: "2017", tecnica: "Desenho", dimensoes: "50 × 70 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#d9a441", imagem: "", alt: "Obra Título da obra 4" }
+        { id: "obra-1", nome: "Título da obra 1", artista: "artista-1", exposicao: "exposicao-exemplo-1", area: "Pintura", ano: "2019", tecnica: "Óleo sobre tela", dimensoes: "120 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#c8553d", imagem: "imagens/obra1.jpg", alt: "Obra Título da obra 1" },
+        { id: "obra-2", nome: "Título da obra 2", artista: "artista-2", exposicao: "exposicao-exemplo-1", area: "Escultura", ano: "2021", tecnica: "Aço e tinta", dimensoes: "200 × 80 × 80 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#5b7c99", imagem: "imagens/obra2", alt: "Obra Título da obra 2" },
+        { id: "obra-3", nome: "Título da obra 3", artista: "artista-3", exposicao: "exposicao-exemplo-2", area: "Fotografia", ano: "2022", tecnica: "Fotografia", dimensoes: "60 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#7a8450", imagem: "imagens/obra3.jpg", alt: "Obra Título da obra 3" },
+        { id: "obra-4", nome: "Título da obra 4", artista: "artista-1", exposicao: "exposicao-exemplo-3", area: "Pintura", ano: "2017", tecnica: "Desenho", dimensoes: "50 × 70 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#d9a441", imagem: "imagens/obra4.jpg", alt: "Obra Título da obra 4" }
     ],
 
     atividades: [
