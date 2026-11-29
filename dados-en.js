@@ -78,7 +78,7 @@ const dadosSite = {
             ],
             visita: "Visiting information: opening hours, age rating and accessibility.",
             creditos: "Image credits: photographer or archive.",
-            status: true, cor: "#e3262e", imagens: ["imagens/expo1.jpg"], alt: "Image of the exhibition Sample Exhibition One"
+            status: true, cor: "#e3262e", imagens: ["img/expo1.jpg"], alt: "Image of the exhibition Sample Exhibition One"
         },
         {
             id: "exposicao-exemplo-2", nome: "Sample Exhibition Two", area: "Photography",
@@ -87,7 +87,7 @@ const dadosSite = {
             descricao: "Short summary of the exhibition, in one or two lines.",
             texto: ["Conceptual introduction to the exhibition.", "Second paragraph."],
             visita: "Visiting information.", creditos: "Image credits.",
-            status: true, cor: "#2b4c7e", imagens: ["imagens/expo2.jpg"], alt: "Image of the exhibition Sample Exhibition Two"
+            status: true, cor: "#2b4c7e", imagens: ["img/expo2.jpg"], alt: "Image of the exhibition Sample Exhibition Two"
         },
         {
             id: "exposicao-exemplo-3", nome: "Sample Exhibition Three", area: "Painting, Photography",
@@ -96,7 +96,7 @@ const dadosSite = {
             descricao: "Closed exhibition, kept in the museum's archive.",
             texto: ["Introduction to the closed exhibition."],
             visita: "", creditos: "Image credits.",
-            status: false, cor: "#d9a441", imagens: [], alt: "Image of the exhibition Sample Exhibition Three"
+            status: false, cor: "#d9a441", imagens: ["img/expo3.jpg"], alt: "Image of the exhibition Sample Exhibition Three"
         }
     ],
 
@@ -110,22 +110,22 @@ const dadosSite = {
                 "Second paragraph, with the context of the fair."
             ],
             creditos: "Image credits.",
-            status: true, cor: "#1f6f5c", imagens: ["imagens/feira1.jpg"], alt: "Image of the booth at Sample Fair One"
+            status: true, cor: "#1f6f5c", imagens: ["img/feira1.jpg"], alt: "Image of the booth at Sample Fair One"
         },
         {
             id: "feira-exemplo-2", nome: "Sample Fair Two", area: "Photography",
             artistas: ["artista-3"], local: "Booth B4, Fair venue, City", periodo: "10.2026",
             descricao: "Past participation, kept in the archive.",
             texto: ["Text about the participation in the fair."], creditos: "Image credits.",
-            status: false, cor: "#8a4f7d", imagens: ["imagens/feira2.jpg"], alt: "Image of the booth at Sample Fair Two"
+            status: false, cor: "#8a4f7d", imagens: ["img/feira2.jpg"], alt: "Image of the booth at Sample Fair Two"
         }
     ],
 
     obras: [
-        { id: "obra-1", nome: "Artwork title 1", artista: "artista-1", exposicao: "exposicao-exemplo-1", area: "Painting", ano: "2019", tecnica: "Oil on canvas", dimensoes: "120 × 90 cm", descricao: "Short text that puts the artwork in context.", cor: "#c8553d", imagem: "imagens/obra1.jpg", alt: "Artwork Artwork title 1" },
-        { id: "obra-2", nome: "Artwork title 2", artista: "artista-2", exposicao: "exposicao-exemplo-1", area: "Sculpture", ano: "2021", tecnica: "Steel and paint", dimensoes: "200 × 80 × 80 cm", descricao: "Short text that puts the artwork in context.", cor: "#5b7c99", imagem: "imagens/obra2.jpg", alt: "Artwork Artwork title 2" },
-        { id: "obra-3", nome: "Artwork title 3", artista: "artista-3", exposicao: "exposicao-exemplo-2", area: "Photography", ano: "2022", tecnica: "Photograph", dimensoes: "60 × 90 cm", descricao: "Short text that puts the artwork in context.", cor: "#7a8450", imagem: "imagens/obra3.jpg", alt: "Artwork Artwork title 3" },
-        { id: "obra-4", nome: "Artwork title 4", artista: "artista-1", exposicao: "exposicao-exemplo-3", area: "Painting", ano: "2017", tecnica: "Drawing", dimensoes: "50 × 70 cm", descricao: "Short text that puts the artwork in context.", cor: "#d9a441", imagem: "imagens/obra4.jpg", alt: "Artwork Artwork title 4" }
+        { id: "obra-1", nome: "Artwork title 1", artista: "artista-1", exposicao: "exposicao-exemplo-1", area: "Painting", ano: "2019", tecnica: "Oil on canvas", dimensoes: "120 × 90 cm", descricao: "Short text that puts the artwork in context.", cor: "#c8553d", imagem: "img/obra1.jpg", alt: "Artwork Artwork title 1" },
+        { id: "obra-2", nome: "Artwork title 2", artista: "artista-2", exposicao: "exposicao-exemplo-1", area: "Sculpture", ano: "2021", tecnica: "Steel and paint", dimensoes: "200 × 80 × 80 cm", descricao: "Short text that puts the artwork in context.", cor: "#5b7c99", imagem: "img/obra2.jpg", alt: "Artwork Artwork title 2" },
+        { id: "obra-3", nome: "Artwork title 3", artista: "artista-3", exposicao: "exposicao-exemplo-2", area: "Photography", ano: "2022", tecnica: "Photograph", dimensoes: "60 × 90 cm", descricao: "Short text that puts the artwork in context.", cor: "#7a8450", imagem: "img/obra3.jpg", alt: "Artwork Artwork title 3" },
+        { id: "obra-4", nome: "Artwork title 4", artista: "artista-1", exposicao: "exposicao-exemplo-3", area: "Painting", ano: "2017", tecnica: "Drawing", dimensoes: "50 × 70 cm", descricao: "Short text that puts the artwork in context.", cor: "#d9a441", imagem: "img/obra4.jpg", alt: "Artwork Artwork title 4" }
     ],
 
     atividades: [
