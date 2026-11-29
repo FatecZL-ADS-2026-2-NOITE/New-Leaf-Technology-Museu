@@ -108,7 +108,7 @@ const dadosSite = {
             ],
             visita: "Informações de visitação: horários, classificação e acessibilidade.",
             creditos: "Créditos das imagens: fotógrafo ou arquivo.",
-            status: true, cor: "#e3262e", imagens: [], alt: "Imagem da exposição Exposição Exemplo Um"
+            status: true, cor: "#e3262e", imagens: ["img/expo1.jpg"], alt: "Imagem da exposição Exposição Exemplo Um"
         },
         {
             id: "exposicao-exemplo-2", nome: "Exposição Exemplo Dois", area: "Fotografia",
@@ -117,7 +117,7 @@ const dadosSite = {
             descricao: "Resumo curto da exposição, em uma ou duas linhas.",
             texto: ["Texto de apresentação conceitual da exposição.", "Segundo parágrafo."],
             visita: "Informações de visitação.", creditos: "Créditos das imagens.",
-            status: true, cor: "#2b4c7e", imagens: [], alt: "Imagem da exposição Exposição Exemplo Dois"
+            status: true, cor: "#2b4c7e", imagens: ["img/expo2.jpg"], alt: "Imagem da exposição Exposição Exemplo Dois"
         },
         {
             id: "exposicao-exemplo-3", nome: "Exposição Exemplo Três", area: "Pintura, Fotografia",
@@ -126,15 +126,15 @@ const dadosSite = {
             descricao: "Exposição encerrada, mantida no arquivo do museu.",
             texto: ["Texto de apresentação da exposição encerrada."],
             visita: "", creditos: "Créditos das imagens.",
-            status: false, cor: "#d9a441", imagens: [], alt: "Imagem da exposição Exposição Exemplo Três"
+            status: false, cor: "#d9a441", imagens: ["img/expo3.jpg"], alt: "Imagem da exposição Exposição Exemplo Três"
         }
     ],
 
     obras: [
-        { id: "obra-1", nome: "Título da obra 1", artista: "artista-1", exposicao: "exposicao-exemplo-1", area: "Pintura", ano: "2019", tecnica: "Óleo sobre tela", dimensoes: "120 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#c8553d", imagem: "", alt: "Obra Título da obra 1" },
-        { id: "obra-2", nome: "Título da obra 2", artista: "artista-2", exposicao: "exposicao-exemplo-1", area: "Escultura", ano: "2021", tecnica: "Aço e tinta", dimensoes: "200 × 80 × 80 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#5b7c99", imagem: "", alt: "Obra Título da obra 2" },
-        { id: "obra-3", nome: "Título da obra 3", artista: "artista-3", exposicao: "exposicao-exemplo-2", area: "Fotografia", ano: "2022", tecnica: "Fotografia", dimensoes: "60 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#7a8450", imagem: "", alt: "Obra Título da obra 3" },
-        { id: "obra-4", nome: "Título da obra 4", artista: "artista-1", exposicao: "exposicao-exemplo-3", area: "Pintura", ano: "2017", tecnica: "Desenho", dimensoes: "50 × 70 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#d9a441", imagem: "", alt: "Obra Título da obra 4" }
+        { id: "obra-1", nome: "Título da obra 1", artista: "artista-1", exposicao: "exposicao-exemplo-1", area: "Pintura", ano: "2019", tecnica: "Óleo sobre tela", dimensoes: "120 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#c8553d", imagem: "img/obra1.jpg", alt: "Obra Título da obra 1" },
+        { id: "obra-2", nome: "Título da obra 2", artista: "artista-2", exposicao: "exposicao-exemplo-1", area: "Escultura", ano: "2021", tecnica: "Aço e tinta", dimensoes: "200 × 80 × 80 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#5b7c99", imagem: "img/obra2.jpg", alt: "Obra Título da obra 2" },
+        { id: "obra-3", nome: "Título da obra 3", artista: "artista-3", exposicao: "exposicao-exemplo-2", area: "Fotografia", ano: "2022", tecnica: "Fotografia", dimensoes: "60 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#7a8450", imagem: "img/obra3.jpg", alt: "Obra Título da obra 3" },
+        { id: "obra-4", nome: "Título da obra 4", artista: "artista-1", exposicao: "exposicao-exemplo-3", area: "Pintura", ano: "2017", tecnica: "Desenho", dimensoes: "50 × 70 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#d9a441", imagem: "img/obra4.jpg", alt: "Obra Título da obra 4" }
     ],
 
     atividades: [
