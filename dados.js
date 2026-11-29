@@ -21,11 +21,11 @@ const dadosSite = {
     // Textos fixos do site (menu, botões, filtros, títulos...)
     textos: {
         menu_exposicoes: "exposições", menu_artistas: "artistas", menu_obras: "obras",
-        menu_sobre: "sobre e visita", login: "login",
+        menu_educativo: "educativo", menu_sobre: "sobre e visita", login: "login",
         pular: "Pular para o conteúdo", abrir_menu: "Abrir menu", aria_principal: "Principal", aria_idioma: "Idioma",
         aria_home: "MAM – página inicial", fechar_detalhes: "Fechar detalhes",
         titulo_index: "Museu de Arte Moderna de São Paulo", titulo_exposicoes: "Exposições",
-        titulo_obras: "Obras", titulo_artistas: "Artistas", titulo_sobre: "Sobre e visita",
+        titulo_obras: "Obras", titulo_artistas: "Artistas", titulo_educativo: "Educativo", titulo_sobre: "Sobre e visita",
         filtros_aria: "Filtros", buscar_nome_artista: "Buscar por nome ou artista", buscar_artista: "Buscar por artista",
         digite_buscar: "Digite para buscar", digite_nome: "Digite o nome", situacao: "Situação", todas: "Todas",
         em_cartaz_opcao: "Em cartaz", encerradas_opcao: "Encerradas (arquivo)", area: "Área", limpar: "Limpar filtros",
@@ -34,7 +34,7 @@ const dadosSite = {
         vazio: "Nada encontrado. Tente outro nome ou limpe os filtros.", nenhum_artista: "Nenhum artista encontrado.",
         status_em_cartaz: "Em cartaz", status_encerrada: "Encerrada",
         secao_em_cartaz: "em cartaz", todas_exposicoes: "todas as exposições",
-        secao_obras: "obras", ver_galeria: "ver galeria",
+        secao_obras: "obras", ver_galeria: "ver galeria", secao_educativo: "educativo", ver_programacao: "ver programação",
         secao_sobre: "sobre o mam", saiba_mais: "saiba mais", ver_exposicao: "ver exposição",
         rotulo_sobre: "sobre", artistas_dois_pontos: "Artistas:", visitacao: "Visitação", ingressos_oficial: "ingressos no site oficial",
         saiba_artistas: "saiba mais sobre nossos artistas", ver_todas_obras: "ver todas as obras",
@@ -42,6 +42,8 @@ const dadosSite = {
         outras_exposicoes: "outras exposições", outros_artistas: "outros artistas",
         obras_destaque: "obras em destaque", aria_imagens: "Imagens de {nome}", aria_texto: "Texto sobre {nome}",
         imagem_anterior: "Imagem anterior", proxima_imagem: "Próxima imagem", ver_imagem: "Ver imagem {n}", obra_de: "Obra de {nome}",
+        educativo_intro: "Visitas mediadas, oficinas, atividades com escolas e iniciativas de inclusão cultural.",
+        educativo_inscricao: "Para se inscrever, use os", educativo_canais: "canais oficiais do museu",
         visite: "visite", ingressos_informacoes: "ingressos e informações", site_oficial: "site oficial", instagram: "instagram",
         traduzindo: "Traduzindo o conteúdo…",
         login_titulo: "Entrar", login_usuario: "Usuário", login_senha: "Senha", login_entrar: "Entrar",
@@ -67,7 +69,7 @@ const dadosSite = {
         endereco: "Av. Pedro Álvares Cabral, s/nº – Parque Ibirapuera, São Paulo",
         horario: "Terça a domingo, das 10h às 18h (confirmar)",
         ingressos: "https://mam.org.br",
-        instagram: "https://www.instagram.com/mamsaopaulo/",
+        instagram: "https://www.instagram.com/mam_sp/",
         sobre: [
             "O MAM aproxima as pessoas da arte moderna e contemporânea, criando experiências que vão além da contemplação das obras.",
             "Exposições, atividades educativas e projetos estimulam reflexões, diálogos e diferentes formas de interpretação artística.",
@@ -133,5 +135,11 @@ const dadosSite = {
         { id: "obra-2", nome: "Título da obra 2", artista: "artista-2", exposicao: "exposicao-exemplo-1", area: "Escultura", ano: "2021", tecnica: "Aço e tinta", dimensoes: "200 × 80 × 80 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#5b7c99", imagem: "", alt: "Obra Título da obra 2" },
         { id: "obra-3", nome: "Título da obra 3", artista: "artista-3", exposicao: "exposicao-exemplo-2", area: "Fotografia", ano: "2022", tecnica: "Fotografia", dimensoes: "60 × 90 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#7a8450", imagem: "", alt: "Obra Título da obra 3" },
         { id: "obra-4", nome: "Título da obra 4", artista: "artista-1", exposicao: "exposicao-exemplo-3", area: "Pintura", ano: "2017", tecnica: "Desenho", dimensoes: "50 × 70 cm", descricao: "Pequeno texto que contextualiza a obra.", cor: "#d9a441", imagem: "", alt: "Obra Título da obra 4" }
+    ],
+
+    atividades: [
+        { id: "atividade-1", nome: "Visita mediada", tipo: "Visita", publico: "Escolas e grupos", data: "Agendamento prévio", descricao: "Percurso conduzido por educadores pelas exposições em cartaz." },
+        { id: "atividade-2", nome: "Oficina de criação", tipo: "Oficina", publico: "Famílias e crianças", data: "Aos sábados", descricao: "Atividade prática que explora técnicas e ideias das exposições." },
+        { id: "atividade-3", nome: "Encontro com artistas", tipo: "Encontro", publico: "Todos os públicos", data: "Data a definir", descricao: "Conversa aberta com artistas e curadores." }
     ]
 };

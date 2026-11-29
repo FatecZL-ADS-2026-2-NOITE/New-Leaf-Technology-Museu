@@ -19,7 +19,7 @@ const idioma = i18n.idioma;
 
 // Usuários e validação do login (auth-service.js).
 const auth = new AuthService(usuariosSite);
-let museu, artistas, exposicoes, obras, tipos;
+let museu, artistas, exposicoes, obras, atividades, tipos;
 
 
 // ---------- Idioma ----------
@@ -628,6 +628,7 @@ function montarCabecalho() {
         ['exposicoes.html', 'menu_exposicoes', ['exposicoes', 'exposicao']],
         ['artistas.html', 'menu_artistas', ['artistas', 'artista']],
         ['obras.html', 'menu_obras', ['obras']],
+        ['educativo.html', 'menu_educativo', ['educativo']],
         ['sobre.html', 'menu_sobre', ['sobre']]
     ];
 
@@ -743,6 +744,17 @@ function montarCartaoObra(o) {
     `;
 }
 
+function montarCartaoAtividade(a) {
+    return `
+        <article class="cartao">
+            <hr class="linha">
+            <p class="texto-pequeno mb-1">${escaparHTML(a.tipo)} | ${escaparHTML(a.publico)}</p>
+            <h3>${escaparHTML(a.nome)}</h3>
+            <p>${escaparHTML(a.descricao)}</p>
+            <p class="texto-pequeno">${escaparHTML(a.data)}</p>
+        </article>
+    `;
+}
 
 // Coloca cada cartão em uma coluna da grade do Bootstrap.
 function montarGrade(lista, montarCartao) {
@@ -1104,6 +1116,11 @@ function iniciarInicio() {
             ${montarGrade(obras.slice(0, 3), montarCartaoObra)}
         </section>
 
+         <section class="container secao">
+            ${montarTopoSecao(te('secao_educativo'), 'educativo.html', te('ver_programacao'))}
+            ${montarGrade(atividades, montarCartaoAtividade)}
+        </section>
+
 
         <section class="container secao">
             ${montarTopoSecao(te('secao_sobre'), 'sobre.html', te('saiba_mais'))}
@@ -1203,6 +1220,16 @@ function iniciarArtistas() {
     aplicarFiltros();
 }
 
+function iniciarEducativo() {
+    tela.innerHTML = `
+        <section class="container secao">
+            ${montarTopoSecao(te('secao_educativo'))}
+            <p class="texto-grande">${te('educativo_intro')}</p>
+            ${montarGrade(atividades, montarCartaoAtividade)}
+            <p class="mt-4">${te('educativo_inscricao')} <a class="texto-link" href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('educativo_canais')}</a>.</p>
+        </section>
+    `;
+}
 
 function iniciarSobre() {
     tela.innerHTML = `
@@ -1230,6 +1257,7 @@ function iniciarSite(dados) {
     artistas = dados.artistas;
     exposicoes = dados.exposicoes;
     obras = dados.obras;
+    atividades = dados.atividades || [];
 
     // Cada tipo de página de detalhe (exposição, artista) usa a mesma estrutura, só mudam estes dados.
     tipos = {
@@ -1247,6 +1275,7 @@ function iniciarSite(dados) {
     if (pagina === 'obras') iniciarLista(obras, montarCartaoObra, 'contador_obras');
     if (pagina === 'artistas') iniciarArtistas();
     if (pagina === 'artista') iniciarDetalhe('artista');
+    if (pagina === 'educativo') iniciarEducativo();
     if (pagina === 'sobre') iniciarSobre();
 
     montarJanelaAdicionar();
