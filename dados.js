@@ -469,6 +469,22 @@ const dadosSite = {
                 "Participação no 39º Panorama da Arte Brasileira, MAM São Paulo"
             ]
         },
+        
+        {
+            id: "tarik-kiswanson",
+            nome: "Tarik Kiswanson",
+            area: "Artes visuais e prática interdisciplinar",
+            cor: "#8b6f9c",
+            bio: "Nascido em Halmstad, na Suécia, em 1986, Tarik Kiswanson é um artista visual de ascendência palestina que vive e trabalha em Paris, França. Sua prática interdisciplinar explora temas como deslocamento, memória, identidade, metamorfose e pertencimento. Trabalhando com escultura, vídeo, performance e escrita, o artista investiga as relações entre experiências pessoais e histórias coletivas de ruptura, perda e regeneração.",
+            destaques: [
+                "Bacharel em Belas Artes pela Central Saint Martins – University of the Arts London, em 2010",
+                "Mestre em Belas Artes pela École Nationale Supérieure des Beaux-Arts de Paris, em 2014",
+                "2023 — Vencedor do Prêmio Marcel Duchamp, concedido pelo Centre Pompidou, França",
+                "2025 — Exposição individual Limiar, no Instituto Tomie Ohtake, São Paulo",
+                "2025 — Exposição individual na Fundação Iberê Camargo, Porto Alegre",
+                "Participações em exposições e bienais internacionais, incluindo Centre Pompidou, Bienal de Lyon e Performa Biennial"
+            ]
+        },
         {
             id: "thais-muniz",
             nome: "Thaís Muniz",
@@ -495,21 +511,6 @@ const dadosSite = {
                 "Obras na coleção do Museu de Arte do Rio"
             ]
         },
-        {
-            id: "artista-1", nome: "Artista Exemplo Um", area: "Pintura", cor: "#c8553d",
-            bio: "Pequena biografia do artista, com a trajetória e os principais trabalhos. Troque pelo texto real.",
-            cv: ["2024 – Exposição individual (exemplo)", "2021 – Exposição coletiva (exemplo)", "2018 – Prêmio (exemplo)"]
-        },
-        {
-            id: "artista-2", nome: "Artista Exemplo Dois", area: "Escultura", cor: "#5b7c99",
-            bio: "Pequena biografia do artista, com a trajetória e os principais trabalhos. Troque pelo texto real.",
-            cv: ["2023 – Exposição individual (exemplo)", "2020 – Residência artística (exemplo)"]
-        },
-        {
-            id: "artista-3", nome: "Artista Exemplo Três", area: "Fotografia", cor: "#7a8450",
-            bio: "Pequena biografia do artista, com a trajetória e os principais trabalhos. Troque pelo texto real.",
-            cv: ["2022 – Exposição individual (exemplo)", "2019 – Bienal (exemplo)"]
-        }
     ],
 
     exposicoes: [
@@ -571,14 +572,37 @@ const dadosSite = {
             creditos: "Fotografias: Ding Musa e Estúdio em Obra.",
             status: true,
             cor: "#8C3B3B",
-            imagens: [],
+            imagens: ["img/expo39.png"],
             alt: "Vista da exposição 39º Panorama da Arte Brasileira: Depois que tudo foi dito, no Museu de Arte Moderna de São Paulo."
         },
 
         {
+            id: "exposicao-exemplo-4",
+            nome: "Tarik Kiswanson: Limiar",
+            area: "Instalação, Escultura",
+            artistas: ["tarik-kiswanson"],
+            curadoria: "Cauê Alves e Paulo Miyada",
+            local: "Instituto Tomie Ohtake, Pinheiros, São Paulo",
+            periodo: "03.09.2025 a 25.01.2026",
+            descricao: "Exposição individual do artista Tarik Kiswanson que aborda temas como deslocamento, memória, ausência e transformação por meio de uma instalação concebida especialmente para o espaço expositivo.",
+            texto: [
+                "Como parte da Temporada França-Brasil 2025, o projeto Limiar foi inicialmente planejado para a Sala de Vidro do MAM São Paulo. Devido ao atraso na reforma da marquise do Parque Ibirapuera, a exposição foi realizada em parceria com o Instituto Tomie Ohtake, sendo adaptada à arquitetura de sua sala circular.",
+                "A instalação reúne objetos que evocam corpos e instituições, como uma cadeira de escritório de imigração e mobiliários religiosos do século XIX. Esses elementos remetem a experiências de exílio, colonização, deslocamento e pertencimento.",
+                "A obra propõe uma reflexão sobre aquilo que está ausente, mas permanece presente por meio da memória. A experiência do visitante é construída gradualmente, por meio de um percurso que revela diferentes perspectivas da instalação."
+            ],
+            visita: "Entrada gratuita durante o período expositivo.",
+            creditos: "Imagens: Everton Ballardin e Ana Pigosso.",
+            status: true,
+            cor: "#e3262e",
+            imagens: ["img/expo1.jpg"],
+            alt: "Instalação artística Limiar, de Tarik Kiswanson, apresentada no Instituto Tomie Ohtake."
+        },
+
+
+        {
             id: "exposicao-exemplo-1", nome: "Exposição Exemplo Um", area: "Pintura, Escultura",
             artistas: ["artista-1", "artista-2"], curadoria: "Nome da curadoria",
-            local: "Parque Ibirapuera, São Paulo", periodo: "Em cartaz até 15.03.2027",
+            local: "Parque Ibirapuera, São Paulo", periodo: "03.09.2026 a 25.11.2026",
             descricao: "Resumo curto da exposição, em uma ou duas linhas.",
             texto: [
                 "Texto de apresentação conceitual da exposição. Troque pelo texto da curadoria.",
@@ -587,7 +611,7 @@ const dadosSite = {
             ],
             visita: "Informações de visitação: horários, classificação e acessibilidade.",
             creditos: "Créditos das imagens: fotógrafo ou arquivo.",
-            status: true, cor: "#e3262e", imagens: ["img/expo1.jpg"], alt: "Imagem da exposição Exposição Exemplo Um"
+            status: false, cor: "#e3262e", imagens: ["img/expo1.jpg"], alt: "Imagem da exposição Exposição Exemplo Um"
         },
         {
             id: "exposicao-exemplo-2", nome: "Exposição Exemplo Dois", area: "Fotografia",
@@ -786,11 +810,11 @@ const dadosSite = {
             exposicao: "exposicao-panorama-39",
             area: "Escultura e instalação",
             ano: "2026",
-            tecnica: "Registro demonstrativo fictício",
+            tecnica: "Registro demonstrativo",
             dimensoes: "Não informado",
-            descricao: "Registro demonstrativo fictício para composição do perfil. Inspirado na pesquisa do artista sobre materiais, transformação e experimentação escultórica. Substituir por uma obra confirmada.",
+            descricao: "Registro para composição do perfil. Inspirado na pesquisa do artista sobre materiais, transformação e experimentação escultórica.",
             cor: "#7a8450",
-            imagem: "img/obras/emer-freire.jpg",
+            imagem: "img/obras/emer-freire.png",
             alt: "Imagem provisória de obra demonstrativa de Emer Freire"
         },
         {
@@ -800,11 +824,11 @@ const dadosSite = {
             exposicao: "exposicao-panorama-39",
             area: "Arte indígena",
             ano: "2026",
-            tecnica: "Registro demonstrativo fictício",
+            tecnica: "Registro demonstrativo",
             dimensoes: "Não informado",
-            descricao: "Registro demonstrativo fictício para composição do perfil. Inspirado na relação entre arte, território e saberes tradicionais indígenas. Substituir por uma obra confirmada.",
+            descricao: "Registro  composição do perfil. Inspirado na relação entre arte, território e saberes tradicionais indígenas.",
             cor: "#c8553d",
-            imagem: "img/obras/fykya-pankararu.jpg",
+            imagem: "img/obras/fykya-pankararu.jpeg",
             alt: "Imagem provisória de obra demonstrativa de Fykyá Pankararu"
         },
         {
@@ -856,11 +880,11 @@ const dadosSite = {
             exposicao: "exposicao-panorama-39",
             area: "Artes visuais",
             ano: "2026",
-            tecnica: "Registro demonstrativo fictício",
+            tecnica: "Registro demonstrativo",
             dimensoes: "Não informado",
-            descricao: "Registro demonstrativo fictício para composição do perfil. Inspirado na pesquisa da artista sobre saberes manuais, natureza e materiais orgânicos. Substituir por uma obra confirmada.",
+            descricao: "Registro para composição do perfil. Inspirado na pesquisa da artista sobre saberes manuais, natureza e materiais orgânicos.",
             cor: "#c8553d",
-            imagem: "img/obras/josi.jpg",
+            imagem: "img/obras/josi.jpeg",
             alt: "Imagem provisória de obra demonstrativa de Josi"
         },
         {
@@ -884,11 +908,11 @@ const dadosSite = {
             exposicao: "exposicao-panorama-39",
             area: "Arte indígena",
             ano: "2026",
-            tecnica: "Registro demonstrativo fictício",
+            tecnica: "Registro demonstrativo",
             dimensoes: "Não informado",
-            descricao: "Registro demonstrativo fictício para composição do perfil. Inspirado na pesquisa da artista sobre espiritualidade, território e saberes ancestrais indígenas. Substituir por uma obra confirmada.",
+            descricao: "Registro para composição do perfil. Inspirado na pesquisa da artista sobre espiritualidade, território e saberes ancestrais indígenas.",
             cor: "#7a8450",
-            imagem: "img/obras/kuenan-mayu.jpg",
+            imagem: "img/obras/kuenan-mayu.jpeg",
             alt: "Imagem provisória de obra demonstrativa de Kuenan Mayu"
         },
         {
@@ -926,11 +950,11 @@ const dadosSite = {
             exposicao: "exposicao-panorama-39",
             area: "Escultura e assemblage",
             ano: "2026",
-            tecnica: "Registro demonstrativo fictício",
+            tecnica: "Registro demonstrativo",
             dimensoes: "Não informado",
-            descricao: "Registro demonstrativo fictício para composição do perfil. Inspirado na prática do artista de transformar materiais encontrados nas ruas em estruturas tridimensionais. Substituir por uma obra confirmada.",
+            descricao: "Registro para composição do perfil. Inspirado na prática do artista de transformar materiais encontrados nas ruas em estruturas tridimensionais.",
             cor: "#c8553d",
-            imagem: "img/obras/marcelo-conceicao.jpg",
+            imagem: "img/obras/marcelo-conceicao.jpeg",
             alt: "Imagem provisória de obra demonstrativa de Marcelo Conceição"
         },
         {
@@ -958,7 +982,7 @@ const dadosSite = {
             dimensoes: "Não informado",
             descricao: "Registro demonstrativo fictício para composição do perfil. Inspirado na pesquisa da artista sobre tecnobrega, cultura popular e imaginários amazônicos. Substituir por uma obra confirmada.",
             cor: "#d9a441",
-            imagem: "img/obras/nazas.jpg",
+            imagem: "img/obras/nazas.jpeg",
             alt: "Imagem provisória de obra demonstrativa de Nazas"
         },
         {
@@ -1000,7 +1024,7 @@ const dadosSite = {
             dimensoes: "Não informado",
             descricao: "Conjunto de trabalhos relacionado à pesquisa do artista sobre calor, fogo e transformação, explorando a matéria e os processos de criação.",
             cor: "#7a8450",
-            imagem: "img/obras/rafael-chavez.jpg",
+            imagem: "img/obras/rafael-chavez.jpeg",
             alt: "Conjunto de trabalhos de Rafael Chavez"
         },
         {
@@ -1076,8 +1100,30 @@ const dadosSite = {
     ],
 
     atividades: [
-        { id: "atividade-1", nome: "Visita mediada", tipo: "Visita", publico: "Escolas e grupos", data: "Agendamento prévio", descricao: "Percurso conduzido por educadores pelas exposições em cartaz." },
-        { id: "atividade-2", nome: "Oficina de criação", tipo: "Oficina", publico: "Famílias e crianças", data: "Aos sábados", descricao: "Atividade prática que explora técnicas e ideias das exposições." },
-        { id: "atividade-3", nome: "Encontro com artistas", tipo: "Encontro", publico: "Todos os públicos", data: "Data a definir", descricao: "Conversa aberta com artistas e curadores." }
+        {
+            id: "atividade-1",
+            nome: "Práticas inclusivas em arte contemporânea",
+            tipo: "Ateliê Aberto",
+            publico: "Pessoas com deficiência intelectual e autismo, maiores de 18 anos",
+            data: "Sextas-feiras, das 14h às 16h30",
+            descricao: "Programa desenvolvido em colaboração com pesquisadores da Universidade de Leeds, que promove a inclusão e a participação de pessoas com deficiência na produção artística contemporânea. Ao longo de 20 encontros presenciais, os participantes exploram linguagens como desenho, pintura, gravura, escultura, ready-made e instalação, por meio de práticas de ateliê, conversas, visitas culturais e acompanhamento artístico. Com Leonardo Sassaki e Rafael Mariposa. Gratuito, mediante processo seletivo e com vagas limitadas."
+        },
+        {
+            id: "atividade-2",
+            nome: "Em Contos – Escrita Criativa",
+            tipo: "Ateliê Aberto",
+            publico: "Público interessado em literatura e escrita criativa",
+            data: "Sextas-feiras, das 10h às 12h",
+            descricao: "Curso voltado à criação e análise de contos curtos, com foco na escrita autoral, sensível e crítica. Explora estrutura narrativa, personagens e estilo, estimulando a escuta coletiva e a ampliação do repertório literário. Busca promover a leitura, a diversidade e a autoestima por meio da escrita coletiva e da valorização de perspectivas sociais, culturais e raciais nas narrativas. Com Plínio Camillo. Gratuito."
+        },
+        {
+            id: "atividade-3",
+            nome: "Processos de criação em performance",
+            tipo: "Ateliê Aberto",
+            publico: "Pessoas interessadas em arte, teatro, dança e performance",
+            data: "Terças e quintas-feiras, das 14h às 16h",
+            descricao: "Espaço de experimentação e pesquisa da prática artística da performance, utilizando elementos de diferentes linguagens, como teatro, dança, música e artes visuais, na criação de cenas. Por meio de procedimentos variados, os participantes ampliam seu repertório criativo e pessoal. As experimentações individuais e coletivas procuram borrar as fronteiras preestabelecidas entre arte e vida. Com Elisa Band e Gabi Costa. Gratuito."
+        }
     ]
+
 };
