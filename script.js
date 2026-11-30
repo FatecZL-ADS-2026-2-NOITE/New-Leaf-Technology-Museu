@@ -24,7 +24,7 @@ let museu, artistas, exposicoes, obras, atividades, tipos;
 
 // ---------- Idioma ----------
 
-// Ao clicar em PT ou EN, o serviço guarda a escolha e a página recarrega (continua na mesma exposição, feira ou artista).
+// Ao clicar em PT ou EN, o serviço guarda a escolha e a página recarrega (continua na mesma exposição ou artista).
 document.addEventListener('click', evento => {
     const botao = evento.target.closest('.botao-idioma');
 
@@ -120,16 +120,68 @@ function montarLinksArtistas(ids) {
 }
 
 
+// Fotos dos artistas ficam em img/artistas/. O arquivo tem o nome do artista, sem acentos, em minúsculas e com "-"
+// no lugar de espaços e pontuação: "Allan Weber" -> img/artistas/allan-weber.jpg
+// O site tenta as extensões abaixo, na ordem, e usa a primeira foto que existir.
+const EXTENSOES_FOTO_ARTISTA = ['jpg', 'jpeg', 'png', 'webp'];
+
+function obterImagemArtista(artista) {
+    // Se o artista tiver o campo "imagem" em dados.js, esse endereço é usado.
+    if (artista.imagem) {
+        return [artista.imagem];
+    }
+
+    const arquivo = String(artista.nome || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+    return EXTENSOES_FOTO_ARTISTA.map(extensao => `img/artistas/${arquivo}.${extensao}`);
+}
+
+
 // Se existir foto, mostro a foto. Se não existir, mostro um bloco colorido (o matiz muda a cor de cada slide).
 function montarImagem(src, cor, alt, matiz = 0) {
-    const imagem = obterImagemSegura(src);
+    // "src" pode ser um endereço ou uma lista de endereços para tentar, na ordem.
+    const enderecos = (Array.isArray(src) ? src : [src])
+        .map(obterImagemSegura)
+        .filter(Boolean);
 
-    if (imagem) {
-        return `<img src="${escaparHTML(imagem)}" class="imagem-cartao" alt="${escaparHTML(alt)}" loading="lazy">`;
+    if (enderecos.length > 0) {
+        return `<img src="${escaparHTML(enderecos[0])}" class="imagem-cartao" alt="${escaparHTML(alt)}" loading="lazy" data-cor="${escaparHTML(cor)}" data-alt="${escaparHTML(alt)}" data-proximas="${escaparHTML(enderecos.slice(1).join('|'))}">`;
     }
 
     return `<div class="bloco-cor" style="--cor:${escaparHTML(cor)}; filter:hue-rotate(${Number(matiz) || 0}deg)" role="img" aria-label="${escaparHTML(alt)}"></div>`;
 }
+
+
+// Se a foto não carregar, tento a próxima extensão; se nenhuma existir, mostro um bloco colorido.
+document.addEventListener('error', evento => {
+    const img = evento.target;
+
+    if (img.tagName !== 'IMG' || img.dataset.cor === undefined) {
+        return;
+    }
+
+    // Ainda há outro endereço possível (ex.: .jpeg depois de .jpg)? Tento o próximo.
+    const proximas = img.dataset.proximas ? img.dataset.proximas.split('|') : [];
+
+    if (proximas.length > 0) {
+        img.dataset.proximas = proximas.slice(1).join('|');
+        img.src = proximas[0];
+        return;
+    }
+
+    const bloco = document.createElement('div');
+
+    bloco.className = 'bloco-cor';
+    bloco.style.setProperty('--cor', img.dataset.cor);
+    bloco.setAttribute('role', 'img');
+    bloco.setAttribute('aria-label', img.dataset.alt);
+
+    img.replaceWith(bloco);
+}, true);
 
 
 // Troca os textos fixos que já estão escritos no HTML (títulos e filtros das páginas de lista).
@@ -661,22 +713,13 @@ function montarCabecalho() {
 
 // Monta o rodapé e a janela das obras, que se repetem em todas as páginas.
 function montarRodape() {
-    const iconeInstagram = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" aria-hidden="true" viewBox="0 0 16 16">
-            <path d="M8 0C5.829 0 5.556.01 4.703.048 3.85.088 3.269.222 2.76.42a3.9 3.9 0 0 0-1.417.923A3.9 3.9 0 0 0 .42 2.76C.222 3.268.087 3.85.048 4.7.01 5.555 0 5.827 0 8.001c0 2.172.01 2.444.048 3.297.04.852.174 1.433.372 1.942.205.526.478.972.923 1.417.444.445.89.719 1.416.923.51.198 1.09.333 1.942.372C5.555 15.99 5.827 16 8 16s2.444-.01 3.298-.048c.851-.04 1.434-.174 1.943-.372a3.9 3.9 0 0 0 1.416-.923c.445-.445.718-.891.923-1.417.197-.509.332-1.09.372-1.942C15.99 10.445 16 10.173 16 8s-.01-2.445-.048-3.299c-.04-.851-.175-1.433-.372-1.941a3.9 3.9 0 0 0-.923-1.417A3.9 3.9 0 0 0 13.24.42c-.51-.198-1.092-.333-1.943-.372C10.443.01 10.172 0 7.998 0zm-.717 1.442h.718c2.136 0 2.389.007 3.232.046.78.035 1.204.166 1.486.275.373.145.64.319.92.599s.453.546.598.92c.11.281.24.705.275 1.485.039.843.047 1.096.047 3.231s-.008 2.389-.047 3.232c-.035.78-.166 1.203-.275 1.485a2.5 2.5 0 0 1-.599.919c-.28.28-.546.453-.92.598-.28.11-.704.24-1.485.276-.843.038-1.096.047-3.232.047s-2.39-.009-3.233-.047c-.78-.036-1.203-.166-1.485-.276a2.5 2.5 0 0 1-.92-.598 2.5 2.5 0 0 1-.6-.92c-.109-.281-.24-.705-.275-1.485-.038-.843-.046-1.096-.046-3.233s.008-2.388.046-3.231c.036-.78.166-1.204.276-1.486.145-.373.319-.64.599-.92s.546-.453.92-.598c.282-.11.705-.24 1.485-.276.738-.034 1.024-.044 2.515-.045zm4.988 1.328a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92m-4.27 1.122a4.109 4.109 0 1 0 0 8.217 4.109 4.109 0 0 0 0-8.217m0 1.441a2.667 2.667 0 1 1 0 5.334 2.667 2.667 0 0 1 0-5.334"/>
-        </svg>
-    `;
-
     document.getElementById('rodape').innerHTML = `
         <footer class="rodape">
             <div class="container row g-4 mx-auto">
                 <div class="col-md-4"><span class="logo">m<b>a</b>m</span><p class="mt-3">${escaparHTML(museu.nome)}</p></div>
                 <div class="col-md-5"><p>${escaparHTML(museu.endereco)}</p><p>${escaparHTML(museu.horario)}</p></div>
-                <div class="col-md-3 d-flex flex-column align-items-start gap-2">
-                    <a class="d-inline-flex align-items-center gap-2" href="${escaparHTML(museu.instagram)}" target="_blank" rel="noopener">
-                        ${iconeInstagram}
-                        <span>${te('instagram')}</span>
-                    </a>
+                <div class="col-md-3">
+                    <a href="${escaparHTML(museu.instagram)}" target="_blank" rel="noopener">${te('instagram')}</a><br>
                     <a href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('site_oficial')}</a>
                 </div>
             </div>
@@ -715,15 +758,12 @@ function montarCartaoEvento(tipo, e) {
 
 const montarCartaoExposicao = e => montarCartaoEvento('exposicao', e);
 
-
 function montarCartaoArtista(a) {
-    const obra = obras.find(o => o.artista === a.id);
-
     return `
         <article class="cartao">
             <a href="artista.html?id=${escaparHTML(a.id)}">
                 <hr class="linha">
-                ${montarImagem(obra ? obra.imagem : '', a.cor, t('obra_de', { nome: a.nome }))}
+                ${montarImagem(obterImagemArtista(a), a.cor, a.nome)}
                 <h3>${escaparHTML(a.nome)}</h3>
                 <p class="texto-pequeno">${escaparHTML(a.area)}</p>
             </a>
@@ -825,7 +865,7 @@ function carregarAreas(lista) {
 }
 
 
-// Junta as condições dos filtros. Serve para exposições, feiras e obras.
+// Junta as condições dos filtros. Serve para exposições e obras.
 function filtrarLista(lista) {
     const termoBusca = filtroInput.value.trim().toLocaleLowerCase(idioma);
 
@@ -833,7 +873,7 @@ function filtrarLista(lista) {
         filtroArea.querySelectorAll('.filtro-area-checkbox:checked')
     ).map(opcao => opcao.value);
 
-    // Só exposições e feiras têm o filtro de status.
+    // Só as exposições têm o filtro de status.
     const statusSelecionado = filtroStatus ? filtroStatus.value : '';
 
     return lista.filter(item => {
@@ -891,16 +931,19 @@ function iniciarLista(lista, montarCartao, chaveContador) {
 }
 
 
-// ---------- Página de detalhe (exposição, feira e artista) ----------
+// ---------- Página de detalhe (exposição e artista) ----------
 
-// Monta as imagens do carrossel. Para o artista, usa as imagens das obras dele.
+// Monta as imagens do carrossel. Para o artista, a foto dele vem primeiro, depois as imagens das obras.
 function obterSlides(tipo, item) {
     let slides;
 
     if (tipo === 'artista') {
-        slides = obras
-            .filter(o => o.artista === item.id)
-            .map(o => ({ src: o.imagem, cor: o.cor, alt: o.alt || o.nome, legenda: o.nome + ', ' + o.ano }));
+        slides = [
+            { src: obterImagemArtista(item), cor: item.cor, alt: item.nome, legenda: item.nome },
+            ...obras
+                .filter(o => o.artista === item.id)
+                .map(o => ({ src: o.imagem, cor: o.cor, alt: o.alt || o.nome, legenda: o.nome + ', ' + o.ano }))
+        ];
     } else {
         slides = (item.imagens || [])
             .map(src => ({ src, cor: item.cor, alt: item.alt || item.nome, legenda: item.creditos || '' }));
@@ -925,13 +968,13 @@ function obterMeta(tipo, item) {
 }
 
 
-// Lado direito: texto "sobre" (exposição e feira) ou abas (artista).
+// Lado direito: texto "sobre" (exposição) ou abas (artista).
 function montarCabecalhoDireito(tipo) {
     if (tipo !== 'artista') {
         return `<span class="rotulo-sobre">${te('rotulo_sobre')}</span>`;
     }
 
-   const abas = [['bio', 'aba_bio'], ['expo', 'aba_expo'], ['cv', 'aba_cv']];
+    const abas = [['bio', 'aba_bio'], ['expo', 'aba_expo'], ['cv', 'aba_cv']];
 
     return `
         <ul class="nav abas-texto" role="tablist">
@@ -997,7 +1040,9 @@ function mostrarDetalhe(tipo, id, guardarHistorico) {
     const outros = config.lista.filter(x => x.id !== item.id);
     const obrasDaExposicao = tipo === 'exposicao' ? obras.filter(o => o.exposicao === item.id) : [];
 
-    const montarCartaoOutro = tipo === 'artista' ? montarCartaoArtista : montarCartaoExposicao;
+    const montarCartaoOutro = tipo === 'artista'
+        ? montarCartaoArtista
+        : montarCartaoExposicao;
 
     tela.innerHTML = `
         <section class="container secao">
@@ -1090,13 +1135,12 @@ function iniciarDetalhe(tipo) {
 // ---------- Outras páginas ----------
 
 function iniciarInicio() {
-    const rotulosVideo = obterRotulosVideo();
     const emCartaz = exposicoes.filter(e => obterBooleano(e.status));
     const destaque = emCartaz[0] || exposicoes[0];
 
     tela.innerHTML = `
-        <section class="destaque banner-video">
-            <video id="videoBanner" muted loop playsinline preload="none" aria-label="${escaparHTML(rotulosVideo.descricao)}"></video>
+        <section class="destaque">
+            ${montarImagem(destaque.imagens[0], destaque.cor, destaque.alt || destaque.nome)}
             <div class="container legenda-destaque">
                 <p class="texto-pequeno">${escaparHTML(destaque.periodo)}</p>
                 <h1>${escaparHTML(destaque.nome)}</h1>
@@ -1110,97 +1154,21 @@ function iniciarInicio() {
             ${montarGrade(emCartaz, montarCartaoExposicao)}
         </section>
 
-
         <section class="container secao">
             ${montarTopoSecao(te('secao_obras'), 'obras.html', te('ver_galeria'))}
             ${montarGrade(obras.slice(0, 3), montarCartaoObra)}
         </section>
 
-         <section class="container secao">
+        <section class="container secao">
             ${montarTopoSecao(te('secao_educativo'), 'educativo.html', te('ver_programacao'))}
             ${montarGrade(atividades, montarCartaoAtividade)}
         </section>
-
 
         <section class="container secao">
             ${montarTopoSecao(te('secao_sobre'), 'sobre.html', te('saiba_mais'))}
             <p class="texto-grande">${escaparHTML(museu.sobre[0])}</p>
         </section>
     `;
-
-    iniciarVideoBanner();
-}
-
-
-// Texto do banner em vídeo (fica aqui para não gastar a API de tradução).
-function obterRotulosVideo() {
-    if (idioma === 'en') {
-        return { descricao: 'MAM institutional video showing visitors at the exhibitions' };
-    }
-
-    return { descricao: 'Vídeo institucional do MAM com visitantes nas exposições' };
-}
-
-
-// Banner em vídeo: carrega SÓ a versão certa (celular ou computador) e só depois que a página carregou.
-function iniciarVideoBanner() {
-    const video = document.getElementById('videoBanner');
-
-    if (!video) {
-        return;
-    }
-
-    // Celular = tela de até 767px (a mesma medida que o CSS usa para trocar o formato do vídeo).
-    const telaCelular = window.matchMedia('(max-width: 767px)');
-    const reducaoMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let versaoCarregada = '';
-
-    // Conexão lenta, "economia de dados" ou movimento reduzido: não baixo o vídeo, fica só a imagem de capa.
-    const conexao = navigator.connection;
-    const conexaoFraca = Boolean(conexao && (conexao.saveData || /(^|-)2g$/.test(conexao.effectiveType)));
-    const deveTocar = !conexaoFraca && !reducaoMovimento.matches;
-
-    function escolherVersao() {
-        return telaCelular.matches ? 'video/mam-banner-mobile-v03-comprimido' : 'video/mam-banner-web';
-    }
-
-    // A capa aparece na hora, antes mesmo do vídeo começar a baixar.
-    function mostrarCapa() {
-        video.poster = escolherVersao() + '.jpg';
-    }
-
-    // Só baixa o arquivo da versão atual (e só uma vez por versão).
-    function tocar() {
-        const versao = escolherVersao();
-
-        if (versao !== versaoCarregada) {
-            versaoCarregada = versao;
-            video.src = versao + '.mp4';
-            video.load();
-        }
-
-        video.play().catch(() => {});
-    }
-
-    mostrarCapa();
-
-    // Se a pessoa girar o celular ou redimensionar a janela, troco para a versão adequada.
-    telaCelular.addEventListener('change', () => {
-        mostrarCapa();
-
-        if (deveTocar) {
-            tocar();
-        }
-    });
-
-    // Espero a página terminar de carregar para o vídeo não atrasar o site.
-    if (deveTocar) {
-        if (document.readyState === 'complete') {
-            tocar();
-        } else {
-            window.addEventListener('load', tocar);
-        }
-    }
 }
 
 
@@ -1220,6 +1188,7 @@ function iniciarArtistas() {
     aplicarFiltros();
 }
 
+
 function iniciarEducativo() {
     tela.innerHTML = `
         <section class="container secao">
@@ -1230,6 +1199,7 @@ function iniciarEducativo() {
         </section>
     `;
 }
+
 
 function iniciarSobre() {
     tela.innerHTML = `
@@ -1257,7 +1227,7 @@ function iniciarSite(dados) {
     artistas = dados.artistas;
     exposicoes = dados.exposicoes;
     obras = dados.obras;
-    atividades = dados.atividades || [];
+    atividades = dados.atividades;
 
     // Cada tipo de página de detalhe (exposição, artista) usa a mesma estrutura, só mudam estes dados.
     tipos = {
@@ -1281,6 +1251,7 @@ function iniciarSite(dados) {
     montarJanelaAdicionar();
     atualizarBotaoAdicionar();
 }
+
 
 // Inicializa o site somente depois de obter os dados
 // no idioma escolhido pelo visitante.
