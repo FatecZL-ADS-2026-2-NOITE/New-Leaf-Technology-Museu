@@ -3,9 +3,12 @@
    Idiomas: Português (PT-BR) e Inglês (EN)
 
    - O português é o idioma original e padrão (dados.js).
-   - Não existe cópia dos dados em inglês: os conteúdos são
-     traduzidos na hora, via API MyMemory, e guardados no
-     navegador (localStorage) para as próximas visitas.
+   - A versão em inglês dos conteúdos fica PRONTA em traducoes-en.js
+     (carregado só quando o visitante clica em EN). Não depende de internet
+     externa: funciona no GitHub Pages.
+   - Só o que NÃO estiver em traducoes-en.js (por exemplo, itens criados
+     pelo botão "adicionar") é traduzido na hora pela API MyMemory e guardado
+     no navegador (localStorage). Se a API falhar, o texto fica em português.
    - Os textos fixos da interface (menu, botões, filtros) têm
      tradução própria, abaixo, sem gastar a API. Se uma chave
      nova for criada em dados.js e não estiver aqui, ela é
@@ -28,6 +31,23 @@ class I18nService {
         this.chaveArmazenamento = 'idioma-mam';
         this.chaveCache = 'mam-traducoes-cache';
         this.chaveCacheEstatico = 'mam-traducoes-estaticas';
+
+        /* ---------- Traduções prontas (arquivo) ---------- */
+
+        // Idioma -> arquivo e nome da variável global que ele cria. Para um novo idioma (ex.: espanhol),
+        // crie traducoes-es.js (window.traducoesES = {...}) e acrescente uma linha aqui.
+        this.arquivosTraducao = {
+            en: { arquivo: 'traducoes-en.js', variavel: 'traducoesEN' }
+        };
+
+        // Traduções já carregadas do arquivo (null até o arquivo carregar).
+        this.estatico = null;
+
+        // Itens ou campos sem tradução no arquivo: true = tentam a API; false = ficam em português.
+        this.usarApiParaFaltantes = true;
+
+        // Campos que só aceitam tradução do arquivo (a API nunca é usada neles: nomes de pessoas e títulos).
+        this.camposSomenteEstaticos = ['curadoria', 'nome'];
         this.chaveBloqueio = 'mam-traducoes-bloqueio';
 
         this.idioma = this.lerIdiomaSalvo();
@@ -38,7 +58,7 @@ class I18nService {
 
         // Opcional: informar um e-mail aumenta o limite gratuito diário
         // da MyMemory (de 5.000 para 50.000 caracteres).
-        this.emailApi = 'carlos.levelup@hotmail.com';
+        this.emailApi = '';
 
         // A API aceita até 500 bytes por pedido (letras acentuadas contam 2).
         this.limiteBytes = 400;
@@ -57,13 +77,16 @@ class I18nService {
         this.duracaoBloqueio = 60 * 60 * 1000;
 
         /* ---------- O que é traduzido nos dados ---------- */
-        
+
+        // "status" é um valor lógico (true/false): o texto "Em cartaz"/"Encerrada" que aparece na tela
+        // já tem tradução própria (status_em_cartaz e status_encerrada, abaixo). Valores true/false nunca vão
+        // para a API; se um dia o status for escrito como texto, ele é traduzido normalmente.
         this.camposTraduziveis = {
-            museu: ['horario', 'sobre'],
+            museu: ['nome', 'endereco', 'horario', 'sobre'],
             artistas: ['area', 'bio', 'cv'],
-            exposicoes: ['area', 'periodo', 'descricao', 'texto', 'visita', 'creditos', 'status', 'alt'],
-            obras: ['area', 'tecnica', 'descricao', 'alt'],
-            atividades: ['tipo', 'publico', 'data', 'descricao']
+            exposicoes: ['area', 'local', 'curadoria', 'periodo', 'descricao', 'texto', 'visita', 'creditos', 'status', 'alt'],
+            obras: ['nome', 'area', 'tecnica', 'dimensoes', 'descricao', 'alt'],
+            atividades: ['nome', 'tipo', 'publico', 'data', 'descricao']
         };
 
         // Campos com vários itens separados por vírgula ("Pintura, Escultura"):
@@ -870,6 +893,16 @@ class I18nService {
        TRADUÇÃO CONTROLADA DOS CAMPOS
     ===================================================== */
 
+    // Só há o que traduzir se o texto tiver letras (além de unidades como "cm" e "x" em medidas) e não for
+    // um valor lógico (true/false).
+    temTextoTraduzivel(texto) {
+
+        return /\p{L}/u.test(texto.replace(/\b(?:cm|mm|m|x)\b/gi, ''))
+            && !/^(true|false)$/i.test(texto.trim());
+
+    }
+
+
     // Copia os dados aplicando "transformar" a cada texto dos campos traduzíveis.
     // Todo o resto (ids, cores, imagens, links, nomes de artistas...) é mantido como está.
     // "grupos" limita a quais dados a transformação se aplica (padrão: todos, na ordem de camposTraduziveis).
@@ -880,13 +913,15 @@ class I18nService {
 
         const dados = this.dadosBase;
 
-        const aplicar = (valor, campo) => {
+        // "contexto" diz de onde o texto veio: { grupo, id, campo, posicao (se o campo for uma lista) }.
+        // O I18nService usa isso para achar a tradução pronta no arquivo traducoes-en.js.
+        const aplicar = (valor, campo, contexto) => {
 
             if (Array.isArray(valor)) {
-                return valor.map(item => aplicar(item, campo));
+                return valor.map((item, posicao) => aplicar(item, campo, { ...contexto, posicao }));
             }
 
-            if (typeof valor !== 'string' || !/\p{L}/u.test(valor) || /^(true|false)$/i.test(valor.trim())) {
+            if (typeof valor !== 'string' || !this.temTextoTraduzivel(valor)) {
                 return valor;
             }
 
@@ -896,23 +931,23 @@ class I18nService {
                     .split(',')
                     .map(parte => parte.trim())
                     .filter(Boolean)
-                    .map(transformar)
+                    .map(parte => transformar(parte, { ...contexto, termo: true }))
                     .join(', ');
 
             }
 
-            return transformar(valor);
+            return transformar(valor, contexto);
 
         };
 
-        const copiar = (objeto, campos) => {
+        const copiar = (objeto, campos, grupo) => {
 
             const copia = { ...objeto };
 
             campos.forEach(campo => {
 
                 if (campo in copia) {
-                    copia[campo] = aplicar(copia[campo], campo);
+                    copia[campo] = aplicar(copia[campo], campo, { grupo, id: objeto.id, campo });
                 }
 
             });
@@ -942,8 +977,8 @@ class I18nService {
                 : permitidos;
 
             resultado[grupo] = Array.isArray(origem)
-                ? origem.map(item => (apenasId && item.id !== apenasId) ? item : copiar(item, campos))
-                : copiar(origem, campos);
+                ? origem.map(item => (apenasId && item.id !== apenasId) ? item : copiar(item, campos, grupo))
+                : copiar(origem, campos, grupo);
 
         });
 
@@ -973,11 +1008,26 @@ class I18nService {
 
         });
 
+        // Só o que NÃO tem tradução pronta no arquivo (e pode ir para a API) entra na fila.
+        const guardarSeFaltar = (texto, contexto) => {
+
+            if (
+                this.usarApiParaFaltantes &&
+                this.buscarEstatico(texto, contexto) === undefined &&
+                !this.camposSomenteEstaticos.includes(contexto.campo)
+            ) {
+                guardar(texto);
+            }
+
+            return texto;
+
+        };
+
         if (prioridade) {
-            this.transformarCampos(guardar, [prioridade.grupo], prioridade.id);
+            this.transformarCampos(guardarSeFaltar, [prioridade.grupo], prioridade.id);
         }
 
-        this.transformarCampos(guardar, grupos);
+        this.transformarCampos(guardarSeFaltar, grupos);
 
         return textos;
 
@@ -986,11 +1036,114 @@ class I18nService {
 
     montarDadosTraduzidos() {
 
-        return this.transformarCampos(texto =>
-            this.cache[this.obterChaveCache(texto)] ?? texto
-        );
+        // Ordem: 1) tradução pronta do arquivo; 2) tradução automática guardada; 3) português.
+        return this.transformarCampos((texto, contexto) => {
+
+            const pronto = this.buscarEstatico(texto, contexto);
+
+            if (pronto !== undefined) {
+                return pronto;
+            }
+
+            // Nomes e títulos nunca usam a tradução automática (ela é guardada por texto, e um texto
+            // igual de outro campo, como o "alt", poderia trocar o título por engano).
+            if (this.camposSomenteEstaticos.includes(contexto.campo)) {
+                return texto;
+            }
+
+            return this.cache[this.obterChaveCache(texto)] ?? texto;
+
+        });
 
     }
+
+
+    /* =====================================================
+       TRADUÇÕES PRONTAS (traducoes-en.js)
+    ===================================================== */
+
+    // Carrega o arquivo de traduções do idioma atual (só na primeira vez). Funciona no GitHub Pages porque é
+    // um arquivo estático, pedido pelo caminho relativo. Se não carregar, o site segue em português (e usa
+    // a API para o que faltar, se usarApiParaFaltantes estiver ligado).
+    async carregarTraducoesEstaticas() {
+
+        if (this.estatico || this.idioma === this.idiomaPadrao) {
+            return this.estatico;
+        }
+
+        const configuracao = this.arquivosTraducao[this.idioma];
+
+        if (!configuracao) {
+            return null;
+        }
+
+        if (!window[configuracao.variavel]) {
+
+            await new Promise(resolve => {
+
+                const script = document.createElement('script');
+
+                const limite = setTimeout(() => resolve(false), 10000);
+
+                script.src = configuracao.arquivo;
+                script.onload = () => { clearTimeout(limite); resolve(true); };
+                script.onerror = () => { clearTimeout(limite); resolve(false); };
+
+                document.head.appendChild(script);
+
+            });
+
+        }
+
+        this.estatico = window[configuracao.variavel] || null;
+
+        if (!this.estatico) {
+
+            console.warn(
+                `[I18nService] Não foi possível carregar ${configuracao.arquivo}. O conteúdo fica em português.`
+            );
+
+        }
+
+        return this.estatico;
+
+    }
+
+
+    // Procura a tradução pronta de um texto. Devolve undefined se não houver.
+    //   1) pelo item: estatico[grupo][id][campo] (e [posicao], se o campo for uma lista);
+    //   2) pelo dicionário "termos" (texto igual ao termo em português).
+    buscarEstatico(texto, contexto = {}) {
+
+        const prontas = this.estatico;
+
+        if (!prontas) {
+            return undefined;
+        }
+
+        const { grupo, id, campo, posicao, termo } = contexto;
+
+        if (!termo) {
+
+            const alvo = grupo === 'museu' ? prontas.museu : prontas[grupo]?.[id];
+            const valor = alvo?.[campo];
+
+            if (posicao === undefined && typeof valor === 'string') {
+                return valor;
+            }
+
+            if (posicao !== undefined && Array.isArray(valor) && typeof valor[posicao] === 'string') {
+                return valor[posicao];
+            }
+
+        }
+
+        const pronto = prontas.termos?.[texto];
+
+        return typeof pronto === 'string' ? pronto : undefined;
+
+    }
+
 
 
     /* =====================================================
@@ -1011,6 +1164,9 @@ class I18nService {
             return this.dadosBase;
 
         }
+
+        // Primeiro as traduções prontas (arquivo); só o que faltar vai para a API.
+        await this.carregarTraducoesEstaticas();
 
         const textos = this.coletarTextos(grupos, prioridade);
 
@@ -1060,6 +1216,14 @@ class I18nService {
                     ?? elemento.textContent.replace(/\s+/g, ' ').trim();
 
                 elemento.dataset.original = original;
+
+                // data-traduzir="chave": tradução pronta em traducoes-en.js (estaticos.chave).
+                const pronto = this.estatico?.estaticos?.[elemento.dataset.traduzir];
+
+                if (pronto) {
+                    elemento.textContent = pronto;
+                    return;
+                }
 
                 elemento.textContent = await this.traduzir(original, true);
 
