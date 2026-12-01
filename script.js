@@ -1204,57 +1204,71 @@ function iniciarVideoBanner() {
         return;
     }
 
-    // Celular = tela de até 767px (a mesma medida que o CSS usa para trocar o formato do vídeo).
+    // Celular = tela de até 767px
     const telaCelular = window.matchMedia('(max-width: 767px)');
-    const reducaoMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
     let versaoCarregada = '';
 
-    // Conexão lenta, "economia de dados" ou movimento reduzido: não baixo o vídeo, fica só a imagem de capa.
-    const conexao = navigator.connection;
-    const conexaoFraca = Boolean(conexao && (conexao.saveData || /(^|-)2g$/.test(conexao.effectiveType)));
-    const deveTocar = !conexaoFraca && !reducaoMovimento.matches;
+    // Força os atributos obrigatórios para o autoplay funcionar em qualquer navegador (Chrome, Safari/iOS, etc.)
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.autoplay = true;
+    video.loop = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
 
     function escolherVersao() {
         return telaCelular.matches ? 'video/mam-banner-mobile-v03-comprimido' : 'video/mam-banner-web';
     }
 
-    // A capa aparece na hora, antes mesmo do vídeo começar a baixar.
     function mostrarCapa() {
         video.poster = escolherVersao() + '.jpg';
     }
 
-    // Só baixa o arquivo da versão atual (e só uma vez por versão).
+    function forcarPlay() {
+        const promessa = video.play();
+        if (promessa !== undefined) {
+            promessa.catch(() => {
+                // Se o navegador ainda bloquear (ex: modo economia de bateria extremo no iOS),
+                // força o play no primeiro toque ou rolagem do usuário na tela.
+                const desbloquear = () => {
+                    video.play().catch(() => {});
+                    window.removeEventListener('touchstart', desbloquear);
+                    window.removeEventListener('click', desbloquear);
+                    window.removeEventListener('scroll', desbloquear);
+                };
+                window.addEventListener('touchstart', desbloquear, { once: true });
+                window.addEventListener('click', desbloquear, { once: true });
+                window.addEventListener('scroll', desbloquear, { once: true });
+            });
+        }
+    }
+
     function tocar() {
         const versao = escolherVersao();
 
         if (versao !== versaoCarregada) {
             versaoCarregada = versao;
+            mostrarCapa();
             video.src = versao + '.mp4';
             video.load();
         }
 
-        video.play().catch(() => {});
+        forcarPlay();
     }
 
-    mostrarCapa();
+    // Inicia imediatamente
+    tocar();
 
-    // Se a pessoa girar o celular ou redimensionar a janela, troco para a versão adequada.
-    telaCelular.addEventListener('change', () => {
-        mostrarCapa();
+    // Troca o vídeo caso o usuário redimensione a tela entre mobile e desktop
+    telaCelular.addEventListener('change', tocar);
+}
 
-        if (deveTocar) {
-            tocar();
-        }
-    });
-
-    // Espero a página terminar de carregar para o vídeo não atrasar o site.
-    if (deveTocar) {
-        if (document.readyState === 'complete') {
-            tocar();
-        } else {
-            window.addEventListener('load', tocar);
-        }
-    }
+// Garante que a função rode assim que o DOM estiver pronto
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciarVideoBanner);
+} else {
+    iniciarVideoBanner();
 }
 
 
