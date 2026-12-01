@@ -27,6 +27,7 @@ class I18nService {
 
         this.chaveArmazenamento = 'idioma-mam';
         this.chaveCache = 'mam-traducoes-cache';
+        this.chaveCacheEstatico = 'mam-traducoes-estaticas';
         this.chaveBloqueio = 'mam-traducoes-bloqueio';
 
         this.idioma = this.lerIdiomaSalvo();
@@ -37,7 +38,7 @@ class I18nService {
 
         // Opcional: informar um e-mail aumenta o limite gratuito diário
         // da MyMemory (de 5.000 para 50.000 caracteres).
-        this.emailApi = '';
+        this.emailApi = 'carlos.levelup@hotmail.com';
 
         // A API aceita até 500 bytes por pedido (letras acentuadas contam 2).
         this.limiteBytes = 400;
@@ -56,14 +57,13 @@ class I18nService {
         this.duracaoBloqueio = 60 * 60 * 1000;
 
         /* ---------- O que é traduzido nos dados ---------- */
-
+        
         this.camposTraduziveis = {
-            museu: ['nome', 'horario', 'sobre'],
+            museu: ['horario', 'sobre'],
             artistas: ['area', 'bio', 'cv'],
-            exposicoes: ['area', 'local', 'periodo', 'descricao', 'texto', 'visita', 'creditos', 'alt'],
-            feiras: ['area', 'local', 'periodo', 'descricao', 'texto', 'creditos', 'alt'],
+            exposicoes: ['area', 'periodo', 'descricao', 'texto', 'visita', 'creditos', 'status', 'alt'],
             obras: ['area', 'tecnica', 'descricao', 'alt'],
-            atividades: ['nome', 'tipo', 'publico', 'data', 'descricao']
+            atividades: ['tipo', 'publico', 'data', 'descricao']
         };
 
         // Campos com vários itens separados por vírgula ("Pintura, Escultura"):
@@ -73,6 +73,7 @@ class I18nService {
         /* ---------- Estado ---------- */
 
         this.cache = this.carregarCache();
+        this.cacheEstatico = this.carregarCache(this.chaveCacheEstatico);
         this.pendentes = new Map();
         this.fila = [];
         this.ativas = 0;
@@ -92,7 +93,6 @@ class I18nService {
 
                 // Menu
                 menu_exposicoes: 'exhibitions',
-                menu_feiras: 'art fairs',
                 menu_artistas: 'artists',
                 menu_obras: 'artworks',
                 menu_educativo: 'education',
@@ -111,6 +111,11 @@ class I18nService {
                 login_fechar: 'Close',
                 ola_usuario: 'Hello, {nome}',
                 sair: 'log out',
+
+                // Página "Como fizemos"
+                como_fizemos: 'How we made it',
+                titulo_como_fizemos: 'How we made it',
+                como_fizemos_e: 'and',
 
                 // Adicionar (formulários)
                 adicionar: 'add',
@@ -167,7 +172,6 @@ class I18nService {
                 // Títulos das páginas
                 titulo_index: 'Museum of Modern Art of São Paulo',
                 titulo_exposicoes: 'Exhibitions',
-                titulo_feiras: 'Art fairs',
                 titulo_obras: 'Artworks',
                 titulo_artistas: 'Artists',
                 titulo_educativo: 'Education',
@@ -175,22 +179,19 @@ class I18nService {
 
                 // Página inicial
                 secao_em_cartaz: 'on view',
-                secao_feiras: 'art fairs',
                 secao_obras: 'artworks',
                 secao_educativo: 'education',
                 secao_sobre: 'about mam',
 
                 todas_exposicoes: 'all exhibitions',
-                todas_feiras: 'all art fairs',
                 ver_galeria: 'view gallery',
                 ver_programacao: 'view program',
                 saiba_mais: 'learn more',
 
-                // Exposições e feiras
+                // Exposições
                 ver_exposicao: 'view exhibition',
                 obras_destaque: 'featured artworks',
                 outras_exposicoes: 'other exhibitions',
-                outras_feiras: 'other art fairs',
 
                 // Artistas
                 outros_artistas: 'other artists',
@@ -201,7 +202,6 @@ class I18nService {
                 // Abas
                 aba_bio: 'biography',
                 aba_expo: 'exhibitions',
-                aba_feira: 'art fairs',
                 aba_cv: 'cv',
 
                 // Informações
@@ -230,7 +230,6 @@ class I18nService {
                 vazio: 'Nothing found. Try another name or clear the filters.',
                 nenhum_artista: 'No artists found.',
                 contador_exposicoes: '{n} of {total} exhibitions found',
-                contador_feiras: '{n} of {total} art fairs found',
                 contador_obras: '{n} of {total} artworks found',
                 contador_artistas: '{n} of {total} artists found',
 
@@ -398,12 +397,12 @@ class I18nService {
     }
 
 
-    carregarCache() {
+    carregarCache(chave = this.chaveCache) {
 
         try {
 
             const salvo = localStorage.getItem(
-                this.chaveCache
+                chave
             );
 
             return salvo ? JSON.parse(salvo) : {};
@@ -432,6 +431,11 @@ class I18nService {
             localStorage.setItem(
                 this.chaveCache,
                 JSON.stringify(this.cache)
+            );
+
+            localStorage.setItem(
+                this.chaveCacheEstatico,
+                JSON.stringify(this.cacheEstatico)
             );
 
         } catch (erro) {
@@ -778,7 +782,9 @@ class I18nService {
     }
 
 
-    async traduzir(texto) {
+    // "estatico" = texto escrito direto no HTML (ex.: como-fizemos.html). Fica num cache próprio, para a
+    // limpeza do cache dos dados (podarCache) não apagá-lo.
+    async traduzir(texto, estatico = false) {
 
         if (
             typeof texto !== 'string' ||
@@ -794,22 +800,25 @@ class I18nService {
         }
 
         const chave = this.obterChaveCache(texto);
+        const cache = estatico ? this.cacheEstatico : this.cache;
 
-        if (typeof this.cache[chave] === 'string') {
-            return this.cache[chave];
+        if (typeof cache[chave] === 'string') {
+            return cache[chave];
         }
 
-        if (this.pendentes.has(chave)) {
+        const chavePendente = (estatico ? 'e|' : 'd|') + chave;
 
-            return this.pendentes.get(chave);
+        if (this.pendentes.has(chavePendente)) {
+
+            return this.pendentes.get(chavePendente);
 
         }
 
-        const promessa = this.traduzirNovo(texto, chave)
-            .finally(() => this.pendentes.delete(chave));
+        const promessa = this.traduzirNovo(texto, chave, cache)
+            .finally(() => this.pendentes.delete(chavePendente));
 
         this.pendentes.set(
-            chave,
+            chavePendente,
             promessa
         );
 
@@ -818,7 +827,7 @@ class I18nService {
     }
 
 
-    async traduzirNovo(texto, chave) {
+    async traduzirNovo(texto, chave, cache = this.cache) {
 
         try {
 
@@ -838,7 +847,7 @@ class I18nService {
                 return texto;
             }
 
-            this.cache[chave] = resultado;
+            cache[chave] = resultado;
             this.agendarSalvarCache();
 
             return resultado;
@@ -863,7 +872,11 @@ class I18nService {
 
     // Copia os dados aplicando "transformar" a cada texto dos campos traduzíveis.
     // Todo o resto (ids, cores, imagens, links, nomes de artistas...) é mantido como está.
-    transformarCampos(transformar) {
+    // "grupos" limita a quais dados a transformação se aplica (padrão: todos, na ordem de camposTraduziveis).
+    // Pode ser uma lista de nomes (['exposicoes', 'museu']) ou um objeto que também limita os campos
+    // ({ exposicoes: ['periodo'], museu: null }, onde null = todos os campos do grupo).
+    // "apenasId" limita a um único item dentro desses grupos.
+    transformarCampos(transformar, grupos = null, apenasId = null) {
 
         const dados = this.dadosBase;
 
@@ -873,7 +886,7 @@ class I18nService {
                 return valor.map(item => aplicar(item, campo));
             }
 
-            if (typeof valor !== 'string' || !/\p{L}/u.test(valor)) {
+            if (typeof valor !== 'string' || !/\p{L}/u.test(valor) || /^(true|false)$/i.test(valor.trim())) {
                 return valor;
             }
 
@@ -910,16 +923,26 @@ class I18nService {
 
         const resultado = { ...dados };
 
-        Object.entries(this.camposTraduziveis).forEach(([grupo, campos]) => {
+        // Respeita a ordem pedida em "grupos": é a ordem em que os textos entram na fila de tradução.
+        const ordem = !grupos
+            ? Object.keys(this.camposTraduziveis).map(grupo => [grupo, null])
+            : (Array.isArray(grupos) ? grupos.map(grupo => [grupo, null]) : Object.entries(grupos));
 
+        ordem.forEach(([grupo, subconjunto]) => {
+
+            const permitidos = this.camposTraduziveis[grupo];
             const origem = dados[grupo];
 
-            if (!origem) {
+            if (!permitidos || !origem) {
                 return;
             }
 
+            const campos = subconjunto
+                ? permitidos.filter(campo => subconjunto.includes(campo))
+                : permitidos;
+
             resultado[grupo] = Array.isArray(origem)
-                ? origem.map(item => copiar(item, campos))
+                ? origem.map(item => (apenasId && item.id !== apenasId) ? item : copiar(item, campos))
                 : copiar(origem, campos);
 
         });
@@ -929,24 +952,32 @@ class I18nService {
     }
 
 
-    // Todos os textos que precisam de tradução automática (sem repetições).
-    coletarTextos() {
+    // Textos que precisam de tradução automática, sem repetições, NA ORDEM em que devem ser traduzidos:
+    // 1) textos fixos novos; 2) o item aberto na página (prioridade); 3) o restante dos dados da página.
+    // Sem "grupos", considera todos os dados.
+    coletarTextos(grupos = null, prioridade = null) {
 
         const textos = new Set();
 
-        this.transformarCampos(texto => {
+        const guardar = texto => {
             textos.add(texto);
             return texto;
-        });
+        };
 
         // Textos fixos novos, ainda sem tradução própria no dicionário acima.
         Object.entries(this.dadosBase.textos || {}).forEach(([chave, texto]) => {
 
             if (!(chave in (this.traducoes[this.idioma] || {}))) {
-                textos.add(texto);
+                guardar(texto);
             }
 
         });
+
+        if (prioridade) {
+            this.transformarCampos(guardar, [prioridade.grupo], prioridade.id);
+        }
+
+        this.transformarCampos(guardar, grupos);
 
         return textos;
 
@@ -966,7 +997,12 @@ class I18nService {
        OBTENÇÃO DOS DADOS TRADUZIDOS
     ===================================================== */
 
-    async obterDados() {
+    // Traduz os dados do idioma atual.
+    //   grupos: quais dados (e campos) a página mostra, ex.: { exposicoes: ['periodo'], museu: null }.
+    //           Só eles são traduzidos, na ordem indicada, para não gastar tempo e a cota da API com o que a
+    //           página nem exibe.
+    //   prioridade: { grupo, id } do item aberto na página; os textos dele são traduzidos primeiro.
+    async obterDados({ grupos = null, prioridade = null } = {}) {
 
         if (this.idioma === this.idiomaPadrao) {
 
@@ -976,7 +1012,7 @@ class I18nService {
 
         }
 
-        const textos = this.coletarTextos();
+        const textos = this.coletarTextos(grupos, prioridade);
 
         const trabalho = Promise.all(
             [...textos].map(texto => this.traduzir(texto))
@@ -992,13 +1028,91 @@ class I18nService {
 
         clearTimeout(temporizador);
 
-        this.podarCache(textos);
+        // O cache guarda as traduções de TODAS as páginas: só some o que saiu do dados.js.
+        this.podarCache(this.coletarTextos());
         this.salvarCache();
 
         // O que não ficou pronto a tempo (ou falhou) permanece em português.
         this.dadosAtuais = this.montarDadosTraduzidos();
 
         return this.dadosAtuais;
+
+    }
+
+
+    /* =====================================================
+       TEXTOS ESCRITOS DIRETO NO HTML (ex.: como-fizemos.html)
+    ===================================================== */
+
+    // Traduz o texto dos elementos informados (marcados no HTML com data-traduzir). O texto em português
+    // fica guardado em data-original. Cada elemento é atualizado assim que a sua tradução chega, então a
+    // página aparece na hora e vai trocando para o inglês; o que falhar continua em português.
+    async traduzirElementos(elementos) {
+
+        if (this.idioma === this.idiomaPadrao) {
+            return;
+        }
+
+        const trabalho = Promise.all(
+            [...elementos].map(async elemento => {
+
+                const original = elemento.dataset.original
+                    ?? elemento.textContent.replace(/\s+/g, ' ').trim();
+
+                elemento.dataset.original = original;
+
+                elemento.textContent = await this.traduzir(original, true);
+
+            })
+        );
+
+        let temporizador;
+
+        const limite = new Promise(resolve => {
+            temporizador = setTimeout(resolve, this.tempoMaximoCarregamento);
+        });
+
+        await Promise.race([trabalho, limite]);
+
+        clearTimeout(temporizador);
+
+        this.salvarCache();
+
+    }
+
+
+    /* =====================================================
+       PRÉ-TRADUÇÃO (para apresentações)
+    ===================================================== */
+
+    // Traduz e guarda no navegador TODOS os dados de dados.js de uma vez. Use antes de uma apresentação:
+    // abra o site, aperte F12, no Console digite  i18n.traduzirTudo()  e espere terminar. Depois disso o inglês
+    // funciona neste navegador sem chamar a API (nem gastar a cota diária).
+    async traduzirTudo() {
+
+        if (this.idioma === this.idiomaPadrao) {
+            console.warn('[I18nService] Clique em EN antes de pré-traduzir.');
+            return;
+        }
+
+        const textos = [...this.coletarTextos()];
+        let feitos = 0;
+
+        await Promise.all(textos.map(async texto => {
+
+            await this.traduzir(texto);
+
+            feitos++;
+
+            if (feitos % 20 === 0 || feitos === textos.length) {
+                console.log(`[I18nService] ${feitos} de ${textos.length} textos traduzidos`);
+            }
+
+        }));
+
+        this.salvarCache();
+
+        console.log('[I18nService] Pré-tradução concluída.');
 
     }
 

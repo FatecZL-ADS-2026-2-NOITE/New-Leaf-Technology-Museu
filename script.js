@@ -729,7 +729,7 @@ function montarRodape() {
                         <span>${te('instagram')}</span>
                     </a>
                     <a href="${escaparHTML(museu.ingressos)}" target="_blank" rel="noopener">${te('site_oficial')}</a>
-                    <a href="como-fizemos.html">Como fizemos</a><br>
+                    <a href="como-fizemos.html">${te('como_fizemos')}</a>
                 </div>
             </div>
         </footer>
@@ -1336,6 +1336,35 @@ function iniciarSite(dados) {
 
     montarJanelaAdicionar();
     atualizarBotaoAdicionar();
+
+    // Textos escritos direto no HTML (marcados com data-traduzir) também são traduzidos em EN.
+    i18n.traduzirElementos(document.querySelectorAll('[data-traduzir]'));
+}
+
+
+// Quais dados (e campos) cada página mostra. Em inglês, só eles são traduzidos, na ordem abaixo, o que deixa
+// a página rápida mesmo com muitos artistas, exposições e obras cadastrados. null = todos os campos do grupo.
+// Nas páginas de detalhe, o item aberto (?id=...) é traduzido por inteiro e primeiro (veja abaixo).
+// Ao criar uma página nova, ou exibir outro campo em uma página, acrescente aqui.
+// (O rodapé, que aparece em todas as páginas, mostra o horário do museu.)
+const DADOS_DA_PAGINA = {
+    index: { exposicoes: ['periodo', 'descricao', 'alt'], museu: ['horario', 'sobre'], atividades: null, obras: ['area', 'tecnica', 'descricao'] },
+    exposicoes: { exposicoes: ['area', 'periodo', 'alt'], museu: ['horario'] },
+    exposicao: { exposicoes: ['area', 'periodo', 'alt'], museu: ['horario'], obras: ['area', 'tecnica', 'descricao'] },
+    artistas: { artistas: ['area'], museu: ['horario'] },
+    artista: { artistas: ['area'], exposicoes: ['periodo'], museu: ['horario'] },
+    obras: { obras: null, museu: ['horario'] },
+    educativo: { atividades: null, museu: ['horario'] },
+    sobre: { museu: ['horario', 'sobre'] },
+    como_fizemos: { museu: ['horario'] }
+};
+
+// Nas páginas de detalhe, o item aberto (?id=...) é traduzido primeiro.
+function obterPrioridadeDaPagina() {
+    const id = new URLSearchParams(window.location.search).get('id');
+    const grupo = { exposicao: 'exposicoes', artista: 'artistas' }[pagina];
+
+    return id && grupo ? { grupo, id } : null;
 }
 
 
@@ -1349,14 +1378,20 @@ async function inicializarAplicacao() {
         aplicarTextosFixos();
         montarCabecalho();
 
-        tela.innerHTML = `<p class="mensagem-vazia" role="status">${te('traduzindo')}</p>`;
+        // Páginas sem o elemento #tela (como "como-fizemos.html") não têm onde mostrar o aviso.
+        if (tela) {
+            tela.innerHTML = `<p class="mensagem-vazia" role="status">${te('traduzindo')}</p>`;
+        }
     }
 
     try {
 
         // Em português, utiliza diretamente os dados originais.
         // Em inglês, solicita as traduções necessárias ao serviço.
-        const dados = await i18n.obterDados();
+        const dados = await i18n.obterDados({
+            grupos: DADOS_DA_PAGINA[pagina] || null,
+            prioridade: obterPrioridadeDaPagina()
+        });
 
         // Só monta a interface depois de receber os dados.
         iniciarSite(dados);
@@ -1368,12 +1403,14 @@ async function inicializarAplicacao() {
             erro
         );
 
-        tela.innerHTML = `
+        const mensagem = `
             <p class="mensagem-vazia">
                 Não foi possível carregar o conteúdo do site.
                 Tente atualizar a página.
             </p>
         `;
+
+        (tela || document.querySelector('main') || document.body).insertAdjacentHTML('afterbegin', mensagem);
     }
 }
 

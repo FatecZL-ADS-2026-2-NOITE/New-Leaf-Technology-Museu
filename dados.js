@@ -50,6 +50,7 @@ const dadosSite = {
         login_campos: "Preencha o usuário e a senha.", login_erro_titulo: "Não foi possível entrar",
         login_erro: "Usuário ou senha inválidos. Confira os dados e tente novamente.",
         login_tentar_novamente: "Tentar novamente", login_fechar: "Fechar", ola_usuario: "Olá, {nome}", sair: "sair",
+        como_fizemos: "Como fizemos", titulo_como_fizemos: "Como fizemos", como_fizemos_e: "e",
         adicionar: "adicionar", adicionar_exposicao: "Adicionar exposição", adicionar_artista: "Adicionar artista", adicionar_obra: "Adicionar obra",
         adicionar_dica: "Escreva o conteúdo em português: a versão em inglês é traduzida automaticamente.",
         adicionar_obrigatorio: "Campos com * são obrigatórios.",
