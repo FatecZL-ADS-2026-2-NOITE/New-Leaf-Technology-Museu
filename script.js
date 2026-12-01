@@ -1135,12 +1135,13 @@ function iniciarDetalhe(tipo) {
 // ---------- Outras páginas ----------
 
 function iniciarInicio() {
+    const rotulosVideo = obterRotulosVideo();
     const emCartaz = exposicoes.filter(e => obterBooleano(e.status));
     const destaque = emCartaz[0] || exposicoes[0];
 
     tela.innerHTML = `
-        <section class="destaque">
-            ${montarImagem(destaque.imagens[0], destaque.cor, destaque.alt || destaque.nome)}
+        <section class="destaque banner-video">
+            <video id="videoBanner" muted loop playsinline preload="none" aria-label="${escaparHTML(rotulosVideo.descricao)}"></video>
             <div class="container legenda-destaque">
                 <p class="texto-pequeno">${escaparHTML(destaque.periodo)}</p>
                 <h1>${escaparHTML(destaque.nome)}</h1>
@@ -1154,21 +1155,97 @@ function iniciarInicio() {
             ${montarGrade(emCartaz, montarCartaoExposicao)}
         </section>
 
+
         <section class="container secao">
             ${montarTopoSecao(te('secao_obras'), 'obras.html', te('ver_galeria'))}
             ${montarGrade(obras.slice(0, 3), montarCartaoObra)}
         </section>
 
-        <section class="container secao">
+         <section class="container secao">
             ${montarTopoSecao(te('secao_educativo'), 'educativo.html', te('ver_programacao'))}
             ${montarGrade(atividades, montarCartaoAtividade)}
         </section>
+
 
         <section class="container secao">
             ${montarTopoSecao(te('secao_sobre'), 'sobre.html', te('saiba_mais'))}
             <p class="texto-grande">${escaparHTML(museu.sobre[0])}</p>
         </section>
     `;
+
+    iniciarVideoBanner();
+}
+
+
+// Texto do banner em vídeo (fica aqui para não gastar a API de tradução).
+function obterRotulosVideo() {
+    if (idioma === 'en') {
+        return { descricao: 'MAM institutional video showing visitors at the exhibitions' };
+    }
+
+    return { descricao: 'Vídeo institucional do MAM com visitantes nas exposições' };
+}
+
+
+// Banner em vídeo: carrega SÓ a versão certa (celular ou computador) e só depois que a página carregou.
+function iniciarVideoBanner() {
+    const video = document.getElementById('videoBanner');
+
+    if (!video) {
+        return;
+    }
+
+    // Celular = tela de até 767px (a mesma medida que o CSS usa para trocar o formato do vídeo).
+    const telaCelular = window.matchMedia('(max-width: 767px)');
+    const reducaoMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let versaoCarregada = '';
+
+    // Conexão lenta, "economia de dados" ou movimento reduzido: não baixo o vídeo, fica só a imagem de capa.
+    const conexao = navigator.connection;
+    const conexaoFraca = Boolean(conexao && (conexao.saveData || /(^|-)2g$/.test(conexao.effectiveType)));
+    const deveTocar = !conexaoFraca && !reducaoMovimento.matches;
+
+    function escolherVersao() {
+        return telaCelular.matches ? 'video/mam-banner-mobile-v03-comprimido' : 'video/mam-banner-web';
+    }
+
+    // A capa aparece na hora, antes mesmo do vídeo começar a baixar.
+    function mostrarCapa() {
+        video.poster = escolherVersao() + '.jpg';
+    }
+
+    // Só baixa o arquivo da versão atual (e só uma vez por versão).
+    function tocar() {
+        const versao = escolherVersao();
+
+        if (versao !== versaoCarregada) {
+            versaoCarregada = versao;
+            video.src = versao + '.mp4';
+            video.load();
+        }
+
+        video.play().catch(() => {});
+    }
+
+    mostrarCapa();
+
+    // Se a pessoa girar o celular ou redimensionar a janela, troco para a versão adequada.
+    telaCelular.addEventListener('change', () => {
+        mostrarCapa();
+
+        if (deveTocar) {
+            tocar();
+        }
+    });
+
+    // Espero a página terminar de carregar para o vídeo não atrasar o site.
+    if (deveTocar) {
+        if (document.readyState === 'complete') {
+            tocar();
+        } else {
+            window.addEventListener('load', tocar);
+        }
+    }
 }
 
 
